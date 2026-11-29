@@ -214,6 +214,13 @@ def cfg_problems(cfg: dict, cat: dict) -> list[str]:
             bad.append("gut.since must be a date")
     if cfg.get("caffeine") is not None and cfg["caffeine"] not in CAFFEINE:
         bad.append(f"caffeine must be one of {CAFFEINE}")
+    carry = cfg.get("carry")
+    if carry is not None:
+        if not (isinstance(carry.get("bottles"), int) and not isinstance(carry["bottles"], bool)
+                and 0 <= carry["bottles"] <= 6):
+            bad.append("carry.bottles must be a whole number, 0–6")
+        if not isinstance(carry.get("refills"), bool):
+            bad.append("carry.refills must be true or false")
     unknown = set(cfg.get("setup") or {}) - set(SETUP)
     if unknown:
         bad.append(f"unknown setup questions {sorted(unknown)}")
@@ -250,6 +257,23 @@ def _nearest(x: float) -> int:
 
 
 OVER_CAP_SLACK_G_H = 5   # a whole gel may carry a plan this far over the gut's cap — half a training step
+
+# What an outdoor ride can drink (2026-11-29): the bottles on the bike, and no powder carried to mix
+# another. The planner gave every hour of a ride its own bottle, so a 3 h ride came out as three — a
+# bottle he can't carry, from powder he doesn't take ("I can only take 2 and told you i'm not taking
+# powder"). The default is the usual bike, two cages and no refill; an athlete says otherwise in their
+# fuel.json `carry`. Indoors, at home, the next bottle is a few steps away, so no limit there.
+CARRY_DEFAULT = {"bottles": 2, "refills": False}
+
+
+def carried_bottles(cfg: dict, sport: str, outdoors: bool) -> int | None:
+    """The most bottles a session's plan may hold: what they carry on an outdoor ride that has no
+    refill. None — no limit beyond one an hour — indoors, with refills, or on foot (a flask there is
+    the on-foot rule's business)."""
+    carry = {**CARRY_DEFAULT, **(cfg.get("carry") or {})}
+    if sport != "bike" or not outdoors or carry["refills"]:
+        return None
+    return int(carry["bottles"])
 
 
 def allowance(p: dict, unit_g: float, minutes: float) -> int | None:
@@ -289,10 +313,13 @@ def _slots(minutes: float, floors: list[float]) -> list[float]:
     return lens
 
 
-def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsal: bool = False) -> dict:
+def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsal: bool = False,
+         outdoors: bool = True) -> dict:
     """A session's carbohydrate in the athlete's own products, with a timeline.
 
-    The rate is formulas.py's. The grams become bottles first — one per hour at most — then gels fill
+    The rate is formulas.py's. The grams become bottles first — one per hour at most, and on an outdoor
+    ride no more than they carry (`carried_bottles`: two, with no powder to refill, unless their
+    fuel.json says otherwise; the plan says when that changed it) — then gels fill
     what is left: the nearest whole number (a half rounds down), the one with the most carbohydrate
     first, and never more than 5 g/h over the gut's cap. The first gel at 0:20, the rest spread evenly
     to 15 minutes before the end. With no products set up, the plan is grams only, and says so.
@@ -312,7 +339,8 @@ def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsa
            "slack_g_h": OVER_CAP_SLACK_G_H,
            "target_g_h": target, "total_g": total, "gut_g_h": gut, "rehearsal": rehearsal,
            "items": [], "timeline": [], "planned_g": 0, "planned_g_h": 0, "setup_needed": False,
-           "needed": bool(target), "notes": []}
+           "needed": bool(target), "outdoors": outdoors, "bottles_max": carried_bottles(cfg, sport, outdoors),
+           "notes": []}
     if not target:
         return out
     owned = [cat[p] for p in cfg.get("products") or [] if p in cat]
@@ -356,7 +384,8 @@ def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsa
     room = {r["id"]: allowance(cat[r["product"]], r["powder_g"], minutes) for r in recipes}
     floor = {r["id"]: 60 * r["powder_g"] / cat[r["product"]]["max_g_per_h"]
              if cat[r["product"]].get("max_g_per_h") else 0.0 for r in recipes}
-    bottles, g = [], 0
+    bottles, g, carried = [], 0, False
+    most = out["bottles_max"]
     while not (gels and len(bottles) >= hours):
         used = sum(floor[b["id"]] for b in bottles)
         r = next((r for r in recipes if (room[r["id"]] is None or room[r["id"]] > 0)
@@ -369,6 +398,9 @@ def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsa
         if gels and g + gr > total:
             break
         if not gels and bottles and total - g <= gr / 2:   # the nearest whole bottle, a half rounding down
+            break
+        if most is not None and len(bottles) >= most:   # last: only a bottle the plan would otherwise add
+            carried = True
             break
         bottles.append(r)
         g += gr
@@ -388,6 +420,9 @@ def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsa
         if room[r["id"]] == 0 and mine and any(b["id"] != r["id"] for b in bottles[mine[-1] + 1:]):
             notes.append(f"{label('recipe', r['id'], cfg, cat)}: {len(mine)} a session, the maker's limit; "
                          "the next recipe carries on")
+    if carried:
+        notes.append(f"{most} bottle{'s' if most != 1 else ''}: what you carry outdoors, with no powder to refill; "
+                     + ("gels carry the rest" if gels else "no gel set up, so the plan stops there"))
 
     units = []
     for p in gels:
@@ -406,6 +441,8 @@ def plan(minutes: float, intent: str, sport: str, cfg: dict, cat: dict, rehearsa
             g += n * ge
     if units:
         first, last = FIRST_INTAKE_MIN, max(FIRST_INTAKE_MIN, minutes - LAST_INTAKE_BEFORE_END_MIN)
+        if carried:   # the bottles ran out before the ride did: the gels feed the hours after them
+            first = min(last, max(first, at))
         times = [_round5((first + last) / 2)] if len(units) == 1 else [
             _round5(first + i * (last - first) / (len(units) - 1)) for i in range(len(units))]
         out["timeline"] += [{"at": t, "kind": "product", "id": pid} for t, pid in zip(times, units)]
@@ -647,7 +684,10 @@ def for_session(session: dict, cfg: dict, cat: dict) -> dict | None:
     intent, mins = session.get("intent"), session.get("duration_min")
     if intent not in f.INTENTS or not mins:
         return None
-    return plan(mins, intent, sports.group(session.get("sport")), gut_on(cfg, session.get("date")), cat)
+    # Indoors or out is the session's typeKey, never its group: a Zwift ride and a road ride are both
+    # "bike", and only one of them is limited to the bottles on the frame (CLAUDE.md's defect #1).
+    return plan(mins, intent, sports.group(session.get("sport")), gut_on(cfg, session.get("date")), cat,
+                outdoors=sports.outdoors(session.get("sport")))
 
 
 def describe(rec: dict, activity: dict | None, cfg: dict, cat: dict) -> dict:
@@ -710,9 +750,10 @@ def apply_setup(cfg: dict, answers: dict, cat: dict, today: dt.date | None = Non
     """Record setup answers. Each answered question is dated; anything unknown is refused. Someone who
     takes nothing today starts the gut ramp at 30 g/h, not at zero."""
     today = (today or dt.date.today()).isoformat()
-    unknown = set(answers) - set(SETUP) - {"notes"}
+    unknown = set(answers) - set(SETUP) - {"notes", "carry"}
     if unknown:
-        raise ValueError(f"unknown setup answers {sorted(unknown)} — the questions are {list(SETUP)}")
+        raise ValueError(f"unknown setup answers {sorted(unknown)} — the questions are {list(SETUP)}, "
+                         "plus `carry` (the bottles they take on an outdoor ride, and whether they refill)")
     cfg = json.loads(json.dumps(cfg))
     if "products" in answers:
         missing = [p for p in answers["products"] if p not in cat]
@@ -743,6 +784,10 @@ def apply_setup(cfg: dict, answers: dict, cat: dict, today: dt.date | None = Non
         cfg["setup"]["caffeine"] = today
     if "notes" in answers:
         cfg["notes"] = answers["notes"] or None
+    if "carry" in answers:   # not a setup question: the default (CARRY_DEFAULT) stands until they say otherwise
+        c = answers["carry"]
+        cfg["carry"] = {"bottles": c.get("bottles"), "refills": c.get("refills"), "since": today,
+                        **({"how": c["how"]} if c.get("how") else {})}
     bad = cfg_problems(cfg, cat)
     if bad:
         raise ValueError("; ".join(bad))
@@ -788,6 +833,13 @@ def sport_group(arg: str) -> str:
                                      "or a Garmin typeKey from scripts/sports.py")
 
 
+def _sport_arg(arg: str) -> str:
+    """The command line's sport, checked by sport_group and kept as typed: a typeKey carries indoors or
+    out (virtual_ride is at home), which its group cannot."""
+    sport_group(arg)
+    return arg
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -796,8 +848,9 @@ def main() -> None:
         s = sub.add_parser(name)
         s.add_argument("minutes", type=float)
         s.add_argument("intent", choices=sorted(f.INTENTS))
-        s.add_argument("sport", type=sport_group,
-                       help="a group (bike · run · swim · strength · race · other) or a Garmin typeKey (cycling, virtual_ride, running…)")
+        s.add_argument("sport", type=_sport_arg,
+                       help="a group (bike · run · swim · strength · race · other) or a Garmin typeKey (cycling, virtual_ride, running…); "
+                            "a typeKey also says indoors or out, which limits an outdoor ride to the bottles carried")
         s.add_argument("--rehearsal", action="store_true", help="a gut-training session: +10 g/h")
         s.add_argument("--json", action="store_true")
     s = sub.add_parser("log")
@@ -823,7 +876,7 @@ def main() -> None:
             print(f"  {p['id']:28} {p['brand']} {p['name']} · {p['form']} · {carbs} · checked {p['checked']} ({p['source_kind']})")
         return
     if args.cmd == "need":
-        lo, hi = f.carb_band(args.minutes, args.intent, args.sport)
+        lo, hi = f.carb_band(args.minutes, args.intent, sport_group(args.sport))
         out = {"band": [lo, hi], "definition": f.FUEL_DEFINITIONS["carb_band"]}
         print(json.dumps(out) if args.json else f"{lo}–{hi} g/h · {out['definition']}")
         return
@@ -841,7 +894,9 @@ def main() -> None:
     a = athlete.current()
     cfg = load_cfg(a)
     if args.cmd == "plan":
-        p = plan(args.minutes, args.intent, args.sport, cfg, cat, args.rehearsal)
+        import sports
+        p = plan(args.minutes, args.intent, sport_group(args.sport), cfg, cat, args.rehearsal,
+                 outdoors=sports.outdoors(args.sport))
         print(json.dumps(p, indent=1)) if args.json else _print_plan(p)
     elif args.cmd == "setup":
         try:
