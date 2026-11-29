@@ -238,7 +238,9 @@ def scaffold(root: Path, env: dict) -> Path:
         v1=block_start, v2=(TODAY - dt.timedelta(days=20)).isoformat(),
         arc_start=(TODAY - dt.timedelta(days=TODAY.weekday() + 7)).isoformat(),
         css_due=(TODAY + dt.timedelta(days=4 - TODAY.weekday() % 7 + 7)).isoformat(),
-        k5_due=(TODAY + dt.timedelta(days=15)).isoformat(), k5_last=(TODAY - dt.timedelta(days=40)).isoformat())
+        k5_due=(TODAY + dt.timedelta(days=15 - TODAY.weekday())).isoformat(),  # its CARDIO cell: week 4's Tuesday;
+        # today + 15 drifted with the weekday and, on a Sunday, landed on Hill Town's travel day
+        k5_last=(TODAY - dt.timedelta(days=40)).isoformat())
     (a / "program.py").write_text(PROGRAM_PY.format(block_start=block_start) + extras)
     if not SPARSE:   # 16 + 6 + 6 weeks: the A race is the last block's last day (race_dates)
         b1 = dt.date.fromisoformat(block_start)
