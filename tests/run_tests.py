@@ -3614,15 +3614,18 @@ def test_a_fuel_plan_drinks_each_recipe_within_its_makers_limits():
     def kinds(p):
         return [(i["kind"], i["id"], i["n"]) for i in p["items"]]
 
-    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(), cat)   # 180 g: 2 slow (its limit) + 1 fast + 1 gel
+    # A rider who refills (powder in the pocket): the recipes' own limits are what this test is about. Who
+    # carries two bottles and no powder is test_an_outdoor_ride_plans_only_the_bottles_the_athlete_carries.
+    refills = {"carry": {"bottles": 2, "refills": True}}
+    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(**refills), cat)   # 180 g: 2 slow (its limit) + 1 fast + 1 gel
     assert kinds(p) == [("recipe", "slow", 2), ("recipe", "fast", 1), ("product", "gel-40", 1)], p
     assert [(t["at"], t["until"], t["id"]) for t in p["timeline"] if t["kind"] == "recipe"] == \
         [(0, 60, "slow"), (60, 120, "slow"), (120, 180, "fast")]
     assert any("maker's limit" in n for n in p["notes"]), "the limit changed the plan, so it says so"
-    p = fuel.plan(150, "endurance", "bike", _two_mix_cfg(), cat)   # 3 bottles in 2.5 h: the slow ones still get an hour
+    p = fuel.plan(150, "endurance", "bike", _two_mix_cfg(**refills), cat)   # 3 bottles in 2.5 h: the slow ones still get an hour
     assert [(t["at"], t["until"], t["id"]) for t in p["timeline"] if t["kind"] == "recipe"] == \
         [(0, 60, "slow"), (60, 120, "slow"), (120, 150, "fast")], p["timeline"]
-    p = fuel.plan(180, "threshold", "bike", _two_mix_cfg(), cat)
+    p = fuel.plan(180, "threshold", "bike", _two_mix_cfg(**refills), cat)
     assert kinds(p) == [("recipe", "fast", 3), ("product", "gel-40", 1)], "a slow mix is not planned on a hard session"
     assert any("easy sessions" in n for n in p["notes"])
     p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(slow_powder=60), cat)
@@ -3641,6 +3644,56 @@ def test_a_fuel_plan_drinks_each_recipe_within_its_makers_limits():
             assert all(t["until"] - t["at"] >= 60 for t in slow), (m, i, "a slow bottle drunk faster than 50 g an hour")
             assert not (slow and i in ("tempo", "race")), (m, i, "a slow mix on a hard session")
             assert q["planned_g_h"] <= q["target_g_h"] + fuel.OVER_CAP_SLACK_G_H, (m, i, q["planned_g_h"])
+
+
+def test_an_outdoor_ride_plans_only_the_bottles_the_athlete_carries():
+    """2026-11-29, the owner: "you are still proposing 3 bottles on the bike, I can only take 2 and told you
+    i'm not taking powder". The planner gave every hour of a ride its own bottle, so a 3 h ride needed a
+    third bottle mixed on the road. Now an outdoor ride holds at most what they carry — two cages and no
+    refill unless their fuel.json `carry` says otherwise — the gels carry the rest, after the bottles run
+    out, and the plan says why. Indoors (a Zwift ride, at home) is not limited: indoors or out is read off
+    the session's typeKey, never its sport group, which is "bike" for both."""
+    import fuel
+    cat = {"gel-40": _GEL, "mix-95": _MIX, "slow-80": _SLOW}
+
+    def kinds(p):
+        return [(i["kind"], i["id"], i["n"]) for i in p["items"]]
+
+    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(), cat)    # the default: two bottles, no refill
+    assert kinds(p) == [("recipe", "slow", 2), ("product", "gel-40", 2)], p
+    assert p["bottles_max"] == 2 and any("what you carry" in n for n in p["notes"]), p["notes"]
+    gels = [t["at"] for t in p["timeline"] if t["kind"] == "product"]
+    assert min(gels) >= max(t["until"] for t in p["timeline"] if t["kind"] == "recipe"), \
+        f"the gels feed the hours after the bottles: {p['timeline']}"
+    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(), cat, outdoors=False)
+    assert kinds(p)[:2] == [("recipe", "slow", 2), ("recipe", "fast", 1)] and p["bottles_max"] is None, "indoors: no limit"
+    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(carry={"bottles": 2, "refills": True}), cat)
+    assert [k for k in kinds(p) if k[0] == "recipe"] == [("recipe", "slow", 2), ("recipe", "fast", 1)], "who refills: one an hour"
+    p = fuel.plan(180, "endurance", "bike", _two_mix_cfg(carry={"bottles": 1, "refills": False}), cat)
+    assert [k for k in kinds(p) if k[0] == "recipe"] == [("recipe", "slow", 1)], p
+    p = fuel.plan(120, "endurance", "bike", _two_mix_cfg(), cat)    # two bottles fit: no limit to name
+    assert kinds(p) == [("recipe", "slow", 2)] and not p["notes"], p
+    p = fuel.plan(180, "endurance", "bike", {**_two_mix_cfg(), "products": ["mix-95", "slow-80"]}, cat)
+    assert len([t for t in p["timeline"] if t["kind"] == "recipe"]) == 2 and any("no gel" in n for n in p["notes"]), \
+        "no gel set up: the plan stops at what they carry, and says so"
+    for m in (60, 90, 150, 200, 260, 330):
+        for i in ("recovery", "endurance", "tempo", "race"):
+            q = fuel.plan(m, i, "bike", _two_mix_cfg(), cat)
+            assert len([t for t in q["timeline"] if t["kind"] == "recipe"]) <= 2, (m, i, "more bottles than carried")
+
+    # The session's typeKey decides: a Zwift ride at home, a road ride out of the door.
+    road = fuel.for_session({"date": "2026-12-20", "sport": "cycling", "intent": "endurance", "duration_min": 180},
+                            _two_mix_cfg(), cat)
+    zwift = fuel.for_session({"date": "2026-12-20", "sport": "virtual_ride", "intent": "endurance", "duration_min": 180},
+                             _two_mix_cfg(), cat)
+    assert road["outdoors"] and road["bottles_max"] == 2 and not zwift["outdoors"] and zwift["bottles_max"] is None
+
+    # It is recorded as their answer, dated, and checked.
+    cfg = fuel.apply_setup(_two_mix_cfg(), {"carry": {"bottles": 3, "refills": False, "how": "a third cage"}}, cat,
+                           today=dt.date(2026, 11, 29))
+    assert cfg["carry"] == {"bottles": 3, "refills": False, "since": "2026-11-29", "how": "a third cage"}
+    for wrong in ({"bottles": "two", "refills": False}, {"bottles": 9, "refills": False}, {"bottles": 2, "refills": "no"}):
+        assert fuel.cfg_problems({**_two_mix_cfg(), "carry": wrong}, cat), wrong
 
 
 def test_on_foot_the_fuel_plan_is_gels_not_bottles():
