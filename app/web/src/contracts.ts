@@ -98,6 +98,10 @@ export interface Daily {
       exercise: string;
       from: number;
       to: number;
+      /**
+       * What from and to count: kg (the default when absent), kg_per_hand (a dumbbell pair, per hand), reps (a bodyweight or core rep step), s (a hold). A reps or hold step drawn as kg is a plausible wrong number.
+       */
+      unit?: "kg" | "kg_per_hand" | "reps" | "s";
       evidence_dates: string[];
     };
     /**

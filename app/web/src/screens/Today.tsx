@@ -2,7 +2,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore, useView, type AppRequest, type AppState, type Defs } from '../lib/api';
-import { clock, day, hm, isoDate, isoWeek, kg, nf, tip, todayIso, zone } from '../lib/fmt';
+import { bumpStep, clock, day, hm, isoDate, isoWeek, kg, nf, tip, todayIso, zone } from '../lib/fmt';
 import { TripLine } from '../components/Trips';
 import { ErrorBox, IC, Icon, Ring, Skeleton, Spark } from '../components/ui';
 import { FORM_ZONES, formZone } from '../lib/form';
@@ -776,7 +776,7 @@ function Waiting({ t, card }: { t: any; card?: boolean }) {
   const daily = t.daily;
   const requests = state?.requests ?? [];
   const pending: any[] = daily?.pending ?? (t.bumps ?? []).map((b: any, i: number) => ({
-    id: `b${i}`, kind: 'bump', text: `${b.label} on ${b.date}: ${b.sets_done} sets, all ≥ ${b.reps_target} reps`, bump: { exercise: b.name.replace(/_/g, ' ').toLowerCase(), from: b.weight, to: null, evidence_dates: [b.earned_on] },
+    id: `b${i}`, kind: 'bump', text: `${b.label} on ${b.date}: ${b.sets_done} sets, all ≥ ${b.reps_target} reps`, bump: { exercise: b.name.replace(/_/g, ' ').toLowerCase(), from: b.at ?? null, to: null, unit: b.unit ?? null, evidence_dates: [b.earned_on] },
   }));
   // Requests sent since this daily was written answer its items (a pending id like "q1" is only
   // unique within one daily). Not "the same day": a daily from yesterday is still open today.
@@ -813,7 +813,7 @@ function Waiting({ t, card }: { t: any; card?: boolean }) {
     const status = a ? <Done msg={`${w!.label}${a.kind === 'accept' ? ' — nothing reaches the watch until you confirm it' : ''} · ${w!.where}`} pending={a.state !== 'DONE'} /> : null;
     const error = a ? null : errorOf(p.id, failedOf(p));
     if (p.kind === 'bump') items.push({ id: p.id, order: 0, kind: 'Progression', c: 'var(--g)', bg: 'var(--gt)', i: IC.up, open: !a, status, error, tip: tip(t.defs, 'bump'),
-      t: p.bump ? <span style={{ textTransform: 'capitalize' }}>{p.bump.exercise} {kg(p.bump.from)}{p.bump.to != null && <> → {kg(p.bump.to)} kg</>}</span> : p.text,
+      t: p.bump ? <span><span style={{ textTransform: 'capitalize' }}>{p.bump.exercise}</span> {bumpStep(p.bump)}</span> : p.text,
       sub: p.bump?.evidence_dates?.length ? `${p.text.includes(' — ') ? `${p.text.split(' — ').slice(1).join(' — ')} · ` : ''}earned ${p.bump.evidence_dates.map((x: string) => day(x)).join(', ')}` : p.text,
       acts: <>
         <button type="button" disabled={offline} style={act(true)} onClick={() => decide(p.id, 'accept', `Accept: ${p.text}`, { pending_id: p.id })}>Accept</button>

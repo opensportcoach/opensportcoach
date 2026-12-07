@@ -13,6 +13,8 @@ const plan = demo.result('plan_proposal');
 const proposed: AppRequest = { id: 'r2', kind: 'workflow', text: 'Plan my week', state: 'DONE', createdAt: 1, finishedAt: 2, progress: [], result: { kind: 'plan_proposal', payload: plan } };
 const hero = () => screen.getByRole('heading', { level: 1 }).closest('section')!;
 const asked = (s: ReturnType<typeof store>) => (s.ask as ReturnType<typeof vi.fn>).mock;
+/** The innermost element whose whole text is `s`, however many spans it is drawn in. */
+const whole = (s: string) => (_: string, el: Element | null) => el?.textContent === s && ![...(el?.children ?? [])].some((c) => c.textContent === s);
 
 describe('Today’s hero', () => {
   it('holds the decisions in its right rail, most urgent first, three shown and the rest one click away', async () => {
@@ -163,8 +165,27 @@ describe('Last session', () => {
     expect(card().getByRole('link', { name: 'Tell the coach what it was' })).toBeTruthy();
     expect(card().queryByText(/^0 kg/)).toBeNull();
     expect(card().getByText('It changes · progression')).toBeTruthy();
-    expect(card().getByText('Lat pulldown 60 → 62.5 kg')).toBeTruthy();
+    expect(card().getAllByText(whole('Lat pulldown 60 → 62.5 kg')).length).toBeGreaterThan(0);
     expect(card().getByRole('link', { name: /Decide above/ }).getAttribute('href')).toBe('#pd');
+  });
+
+  it('draws a bump in its own unit: reps and seconds are never kg', async () => {
+    atFixtureDay(demo.index.generated_on);
+    const t = dayOf(demo.view('today'), [gymTab]);
+    const b = (id: string, exercise: string, from: number, to: number, unit?: string) =>
+      ({ id, kind: 'bump', text: `${exercise} up a step`, bump: { exercise, from, to, ...(unit ? { unit } : {}), evidence_dates: [gym.date] } });
+    t.daily.pending = [b('p1', 'Ab wheel', 16, 18, 'reps'), b('p2', 'Side plank', 40, 45, 's'), b('p3', 'Split squat', 16, 18, 'kg_per_hand')];
+    serveViews({ today: t, [`workout|${gym.id}`]: structuredClone(gym) });
+    show(<Today />, store());
+    await screen.findByRole('heading', { level: 1 });
+    expect((await screen.findAllByText(whole('Ab wheel 16 → 18 reps'))).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(whole('Side plank 40 → 45 s')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(whole('Split squat 16 → 18 kg / hand')).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText((_, el) => /16 → 18 kg$/.test(el?.textContent ?? ''))).toHaveLength(0);
+    // Only the exercise is capitalized: a unit drawn as "Kg", "Reps" or "S" is wrong too.
+    const title = screen.getAllByText(whole('Side plank 40 → 45 s'))[0];
+    const capped = [...title.querySelectorAll<HTMLElement>('span')].filter((x) => x.style.textTransform === 'capitalize');
+    expect(capped.map((x) => x.textContent)).toEqual(['Side plank']);
   });
 
   it('waits for the sets when Garmin has the session but not them yet', async () => {

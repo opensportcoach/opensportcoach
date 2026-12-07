@@ -1895,6 +1895,61 @@ def test_a_bump_signal_reads_a_hold_in_seconds():
                         {("SPRINT", "SPRINT"): {"d3"}}, sprint) == [], "sprints are not bumped"
 
 
+def test_a_bump_carries_its_unit_and_no_screen_draws_reps_as_kg():
+    """A daily's pending bump was {exercise, from, to} with no unit, and the lite page and the app
+    both appended "kg" — so a core step from 3x16 to 3x18 reps read "16 -> 18 kg", a plausible wrong
+    number (2026-12-07). The bump now says what it counts: the contract takes kg, kg_per_hand, reps or
+    s (absent is kg, so older dailies stay valid), the engine's signal fills it, and every screen
+    draws it. Synthetic data only."""
+    import re
+    import app_artifact
+    import app_contracts
+    import progression_report as pr
+    schema = json.loads((ROOT / "app" / "contracts" / "daily.schema.json").read_text())
+    units = schema["properties"]["pending"]["items"]["properties"]["bump"]["properties"]["unit"]["enum"]
+    assert set(app_artifact.BUMP_UNIT) == set(units), "the lite page draws every unit the contract has"
+    fmt = (ROOT / "app" / "web" / "src" / "lib" / "fmt.ts").read_text()
+    assert all(re.search(rf"\b{u}: '", fmt) for u in units), "and so does the app (fmt.ts, bumpStep)"
+
+    def bump(pid, exercise, frm, to, unit=None):
+        b = {"exercise": exercise, "from": frm, "to": to, "evidence_dates": ["2026-01-05"]}
+        return {"id": pid, "kind": "bump", "text": f"{exercise} up a step", "bump": {**b, **({"unit": unit} if unit else {})}}
+    pending = [bump("p1", "Ab wheel", 16, 18, "reps"), bump("p2", "Side plank", 40, 45, "s"),
+               bump("p3", "Split squat", 16, 18, "kg_per_hand"), bump("p4", "Bench press", 80, 82.5)]
+    daily = json.loads((ROOT / "app" / "fixtures" / "demo" / "results" / "daily.json").read_text())
+    assert app_contracts.validate("daily", {**daily, "pending": pending}) == []
+    assert app_contracts.validate("daily", {**daily, "pending": [bump("p9", "Ab wheel", 16, 18, "laps")]}), (
+        "a unit outside the contract is refused")
+
+    page = app_artifact.waiting({"daily": {"pending": pending}, "sync": [], "sync_unknown": False})
+    for want in ("Ab wheel</span> 16 → 18 reps<", "Side plank</span> 40 → 45 s<",
+                 "Split squat</span> 16 → 18 kg / hand<", "Bench press</span> 80 → 82.5 kg<"):
+        assert want in page, want
+    assert "18 kg<" not in page and "45 kg" not in page, "a rep or hold step is never drawn in kg"
+
+    # The engine's own signal says what its step counts, the way _increment() steps it.
+    wheel = ("C1", "", "CORE", "KNEELING_AB_WHEEL", 3, 16, None, 45, "reps")
+    side = ("C3", "", "PLANK", "SIDE_PLANK", 2, 40, None, 50, "time_per_side")
+    lunge = ("D3E1", "", "LUNGE", "DUMBBELL_BULGARIAN_SPLIT_SQUAT", 3, 10, 16, 90, "reps")
+    prog, lead = {"d1": {"exercises": [lunge]}}, {"d1": {"block": [wheel, side]}}
+    owners = {("CORE", "KNEELING_AB_WHEEL"): {"d1"}, ("PLANK", "SIDE_PLANK"): {"d1"},
+              ("LUNGE", "DUMBBELL_BULGARIAN_SPLIT_SQUAT"): {"d1"}}
+    hist = {f"d1/{x}": {"since_ts": "2026-01-01 00:00:00"} for x in ("C1", "C3", "D3E1")}
+    # The pair is logged summed (32 = 16 a hand) and its reps per leg: pinned here, because every
+    # athlete's own LOGGING_RULES say otherwise for some pair, and this test must read the same for all.
+    sets = ([_set("CORE", "KNEELING_AB_WHEEL", 0, 16) for _ in range(3)]
+            + [_hold("PLANK", "SIDE_PLANK", 0, 40) for _ in range(4)]
+            + [_set("LUNGE", "DUMBBELL_BULGARIAN_SPLIT_SQUAT", 32, 10) for _ in range(3)])
+    two = [_sess("d1", "2026-01-05 18:00:00", sets, 1), _sess("d1", "2026-01-12 18:00:00", sets, 2)]
+    saved = pr.TWO_DB, pr.UNILATERAL
+    pr.TWO_DB, pr.UNILATERAL = {("LUNGE", "DUMBBELL_BULGARIAN_SPLIT_SQUAT")}, set()
+    try:
+        got = {b["exid"]: (b["unit"], b["at"]) for b in pr.bump_rows(two, hist, owners, prog, lead)}
+    finally:
+        pr.TWO_DB, pr.UNILATERAL = saved
+    assert got == {"C1": ("reps", 16), "C3": ("s", 40), "D3E1": ("kg_per_hand", 16)}, got
+
+
 def test_a_swapped_exercise_starts_a_clean_history():
     """09-29: the EZ french press became the rope pressdown under D4E8 at the same 30 kg and the
     rope inherited the old lift's `since` and changes. A new lift is a new prescription."""

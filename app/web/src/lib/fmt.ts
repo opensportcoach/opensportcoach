@@ -6,6 +6,18 @@ export const nf = (v: number | null | undefined, digits = 0) =>
 
 export const kg = (v: number | null | undefined) => (v == null ? '—' : `${nf(v, v % 1 ? 1 : 0)}`);
 
+/** A pending bump's unit as it reads (daily.schema.json, pending[].bump.unit; absent is kg). The lite
+ *  page draws it the same way (scripts/app_artifact.py, bump_step). */
+const BUMP_UNIT: Record<string, string> = { kg: 'kg', kg_per_hand: 'kg / hand', reps: 'reps', s: 's' };
+
+/** "16 → 18 reps", "40 → 50 s", "80 → 82.5 kg"; with no `to`, "16 reps"; '' with no number. Never kg for
+ *  a rep or hold step: until 2026-12-07 every bump was drawn in kg, and an ab wheel's 16 → 18 reps read as kilos. */
+export function bumpStep(b: { from?: number | null; to?: number | null; unit?: string | null }): string {
+  if (b.from == null) return '';
+  const u = BUMP_UNIT[b.unit ?? 'kg'] ?? b.unit;
+  return b.to != null ? `${kg(b.from)} → ${kg(b.to)} ${u}` : `${kg(b.from)} ${u}`;
+}
+
 export function hm(hours: number | null | undefined): string {
   if (hours == null) return '—';
   const h = Math.floor(hours);
