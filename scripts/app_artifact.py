@@ -172,6 +172,20 @@ def kg(v) -> str:
     return "—" if v is None else nf(v, 1 if v % 1 else 0)
 
 
+# A pending bump's unit as it reads on the page (daily.schema.json, pending[].bump.unit; absent is kg).
+# The app draws it the same way (app/web/src/lib/fmt.ts, bumpStep).
+BUMP_UNIT = {"kg": "kg", "kg_per_hand": "kg / hand", "reps": "reps", "s": "s"}
+
+
+def bump_step(b: dict) -> str:
+    """"16 → 18 reps", "40 → 50 s", "80 → 82.5 kg"; with no `to`, "16 reps". Never kg for a rep or
+    hold step: until 2026-12-07 every bump was drawn in kg, and an ab wheel's 16 → 18 reps read as kilos."""
+    if b.get("from") is None:
+        return ""
+    u = BUMP_UNIT.get(b.get("unit") or "kg", b.get("unit"))
+    return f"{kg(b['from'])} → {kg(b['to'])} {u}" if b.get("to") is not None else f"{kg(b['from'])} {u}"
+
+
 def hm(hours) -> str:
     if hours is None:
         return "—"
@@ -630,8 +644,7 @@ def waiting(L: dict) -> str:
         elif p["kind"] == "bump":
             b = p.get("bump") or {}
             text = p.get("text") or ""
-            title = (f'<span class="cap">{e(b["exercise"])}</span> {kg(b.get("from"))}{f" → {kg(b['to'])} kg" if b.get("to") is not None else ""}'
-                     if b else e(text))
+            title = f'<span class="cap">{e(b["exercise"])}</span> {e(bump_step(b))}' if b else e(text)
             earned = ", ".join(day(x) for x in b.get("evidence_dates") or [])
             sub = (f"{' — '.join(text.split(' — ')[1:]) + ' · ' if ' — ' in text else ''}earned {earned}") if earned else text
             items.append((0, "Progression", "var(--g)", "var(--gt)", "up", title, e(sub)))

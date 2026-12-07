@@ -202,10 +202,12 @@ def bump_rows(sessions: list, history: dict, owners: dict, prog: dict | None = N
             continue
         sess, done, w_top = last
         inc = _increment(block, cat, kind, w_plan)
+        unit, at = _step_unit(block, cat, kind, w_plan, key in TWO_DB, w_top, top)
         label = f"{w_top:g}kg" if w_top else "BW"
         out.append({"day": day_key, "exid": exid, "category": cat, "name": name,
                     "date": sess.date, "sets_done": len(done), "reps_target": top,
                     "weight": w_top, "label": label, "increment": inc, "kind": kind,
+                    "unit": unit, "at": at,
                     "block": block, "sessions_clean": need, "earned_on": sess.date})
     return out
 
@@ -226,6 +228,24 @@ def _increment(block: str, cat: str, kind: str, w_plan: float | None) -> str:
     if kind == "fixed":
         return "+2.5kg"
     return "+weight (reset reps to range bottom)"
+
+
+def _step_unit(block: str, cat: str, kind: str, w_plan: float | None, per_hand: bool,
+               w_top: float, top: int) -> tuple[str | None, float | None]:
+    """What the step counts, and where it starts: the daily's pending bump unit
+    (app/contracts/daily.schema.json, pending[].bump.unit) and its `from`.
+
+    It follows _increment(): a core rep step counts reps from the target just met, a core hold counts
+    seconds, every weight step counts kg from the load lifted (per hand for a dumbbell pair). Until
+    2026-12-07 a bump carried no unit and every screen drew it in kg, so an ab wheel going 3x16 ->
+    3x18 read "16 -> 18 kg": a plausible wrong number. The TRX angle has no number (None, None), and
+    neither does a bodyweight lift about to take its first load.
+    """
+    if block == "core" and cat == "SUSPENSION":
+        return None, None
+    if block == "core" and not w_plan:
+        return ("s" if kind.startswith("time") else "reps"), top
+    return ("kg_per_hand" if per_hand else "kg"), (w_top or None)
 
 
 CLASS_DEFINITIONS = {

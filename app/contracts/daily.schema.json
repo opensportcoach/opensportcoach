@@ -235,6 +235,15 @@
               "to": {
                 "type": "number"
               },
+              "unit": {
+                "enum": [
+                  "kg",
+                  "kg_per_hand",
+                  "reps",
+                  "s"
+                ],
+                "description": "What from and to count: kg (the default when absent), kg_per_hand (a dumbbell pair, per hand), reps (a bodyweight or core rep step), s (a hold). A reps or hold step drawn as kg is a plausible wrong number."
+              },
               "evidence_dates": {
                 "type": "array",
                 "items": {

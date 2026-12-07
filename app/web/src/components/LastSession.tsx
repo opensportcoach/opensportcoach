@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore, useView, type Defs } from '../lib/api';
-import { day, kg, mmss, nf, pl, tip } from '../lib/fmt';
+import { bumpStep, day, kg, mmss, nf, pl, tip } from '../lib/fmt';
 import { Empty, IC, Icon } from './ui';
 import { SportIcon, kindColor } from './SportIcon';
 import { Legend, XYChart, axisFor } from './Chart';
@@ -272,7 +272,7 @@ function Strength({ w, t }: { w: any; t: any }) {
   const bumps: any[] = t.daily?.pending
     ? t.daily.pending.filter((p: any) => p.kind === 'bump' && p.bump?.evidence_dates?.includes(w.date))
     : (t.bumps ?? []).filter((b: any) => b.earned_on === w.date)
-      .map((b: any) => ({ text: `${b.sets_done} sets, all ≥ ${b.reps_target} reps`, bump: { exercise: String(b.name).split('_').map((x) => x[0] + x.slice(1).toLowerCase()).join(' '), from: b.weight, to: null } }));
+      .map((b: any) => ({ text: `${b.sets_done} sets, all ≥ ${b.reps_target} reps`, bump: { exercise: String(b.name).split('_').map((x) => x[0] + x.slice(1).toLowerCase()).join(' '), from: b.at ?? null, to: null, unit: b.unit ?? null } }));
   const s = w.summary ?? {};
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -326,7 +326,7 @@ function Strength({ w, t }: { w: any; t: any }) {
       ) : <span style={{ fontSize: 14, color: 'var(--tx2)' }}>No sets were logged for this session.</span>}
       {bumps.length > 0 && (
         <Changes kind="It changes · progression" more={bumps.length - 1}
-          title={bumps[0].bump.to != null ? `${bumps[0].bump.exercise} ${kg(bumps[0].bump.from)} → ${kg(bumps[0].bump.to)} kg` : `${bumps[0].bump.exercise} ${kg(bumps[0].bump.from)} kg is ready to go up`}
+          title={bumps[0].bump.to != null ? `${bumps[0].bump.exercise} ${bumpStep(bumps[0].bump)}` : [bumps[0].bump.exercise, bumpStep(bumps[0].bump), 'is ready to go up'].filter(Boolean).join(' ')}
           sub={bumps[0].text} />
       )}
     </div>
