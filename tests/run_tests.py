@@ -173,6 +173,37 @@ def test_strip_warmups_handles_empty_and_unnamed():
     assert len(export.strip_warmups(weird)) == 1
 
 
+def test_one_rest_per_lift_the_watch_the_app_and_the_score_agree():
+    """A lift's rest is read in one place (build_workouts.set_rest). Until 2026-12-08 the watch counted
+    SET_REST_SECS while the session score and the app read the tuple's rest_s — 180 s on a bench the
+    watch rested 100 s — so his rests were graded against numbers no watch had asked for."""
+    import app_data
+    import session_score
+    lift = ("X1", "", "BENCH_PRESS", "BARBELL_BENCH_PRESS", 4, 10, 80, 150, "reps")
+    base = {"SET_REST_SECS": 100, "CORE_REST_SECS": 50}
+    assert bw.set_rest(lift, ns=base) == 100, "without REST_FROM_EXERCISE the tuple's rest_s is not read"
+    assert bw.set_rest(lift, ns={**base, "REST_FROM_EXERCISE": True}) == 150, "with it, the lift's own rest"
+    assert bw.set_rest(lift, ns={**base, "REST_FROM_EXERCISE": True, "SET_REST_BY_ID": {"X1": 40}}) == 40, \
+        "SET_REST_BY_ID outranks the tuple"
+    assert bw.set_rest(lift, "core", ns={**base, "REST_FROM_EXERCISE": True}) == 50, "the core block rests CORE_REST_SECS"
+    assert bw.set_rest(lift, ns={}) == 90, "an old program with no rest settings rests the engine default"
+
+    ns = vars(bw._P)
+    for key, day in bw.PROGRAM.items():
+        lead = list((bw.LEAD.get(key) or {}).get("block", []))
+        want = [bw.set_rest(e, "core") for e in lead] + [bw.set_rest(e) for e in day["exercises"]]
+        # A per-side group holds one rest for both sides, so one rest per group: count groups, not steps.
+        groups = [g for g in bw.build_day(key, day)["workoutSegments"][0]["workoutSteps"] if g.get("type") == "RepeatGroupDTO"]
+        watch = [next(s["endConditionValue"] for s in g["workoutSteps"] if s.get("stepType") == bw.STEP_REST)
+                 for g in groups]
+        assert watch == [float(r) for r in want], f"{key}: the watch rests {watch}, set_rest says {want}"
+        _, _, rows = session_score.day_rows(ns, day["name"], set())
+        assert [r[7] for r in rows] == want, f"{key}: the session score grades rests against {[r[7] for r in rows]}"
+        view = app_data._program_day_view(A, key, day)
+        assert [e["rest_s"] for e in view["exercises"]] == [bw.set_rest(e) for e in day["exercises"]], \
+            f"{key}: the app shows other rests than the watch counts"
+
+
 # --------------------------------------------------------------------------- #
 # units: per-arm vs summed — the P0-4 bug
 # --------------------------------------------------------------------------- #

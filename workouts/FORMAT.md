@@ -82,8 +82,13 @@ group; not inside it. Generated from the `WARMUPS` dict in `build_workouts.py`.
 Because the between-exercise rest is now its own step, the repeat group sets
 **`skipLastRestStep: true`** — the final set gets no countdown, the lap rest follows instead.
 That is NOT the old bug the `false` rule guarded against: a rest before the next exercise is still
-guaranteed, it is just manual instead of timed. `SET_REST_SECS` in `build_workouts.py` is the single
-knob for the countdown length. (Time-based *work* holds like planks still use `time`.)
+guaranteed, it is just manual instead of timed. (Time-based *work* holds like planks still use `time`.)
+
+**The countdown's length is `build_workouts.set_rest(ex, block)`** — the one reading of a lift's rest,
+asked by the watch, the day's estimate, the app and the session score alike. In order: the core block
+rests `CORE_REST_SECS`; a lift in `SET_REST_BY_ID` rests that; with `REST_FROM_EXERCISE = True` a lift
+rests its own `rest_s` (the tuple's 8th field: a heavy compound longer than an isolation lift);
+otherwise every lift rests `SET_REST_SECS`. Without `REST_FROM_EXERCISE`, `rest_s` is never read.
 
 ## Server normalization observed on fetch-back
 
