@@ -258,10 +258,14 @@ def is_logged_work(s) -> bool:
 
 
 def strip_warmups(sets):
-    """Drop leading sets of each exercise block that match a programmed warm-up.
+    """Drop the warm-up ramp that opens an exercise block, for a lift the program ramps.
 
-    Only the RUN AT THE START of a block is considered — a light set after the working
-    sets is a genuine back-off set, not a warm-up, and must keep counting.
+    A RAMP IS RECOGNISED BY ITS SHAPE, NOT ITS NUMBERS (2026-12-08). It used to match the ramp's exact
+    (kg, reps) as programmed today, so every time a ramp changed, every past session's ramp turned
+    into working sets — the bench's 70x10 + 80x5 before the 09-06 rebase, its 60x10 + 70x5 after
+    v8.22. Now: the leading sets lighter than the heaviest set of the block, at most as many as the
+    ramp has steps. Only the RUN AT THE START of a block is considered — a light set after the
+    working sets is a genuine back-off set, not a warm-up, and must keep counting.
     """
     kept, i, n = [], 0, len(sets)
     while i < n:
@@ -273,15 +277,10 @@ def strip_warmups(sets):
             if (e2.get("category"), e2.get("name")) != key:
                 break
             j += 1
-        block, specs = sets[i:j], list(WARMUP_SPECS.get(key, []))
+        block, steps = sets[i:j], len(WARMUP_SPECS.get(key, []))
+        top = max(((s.get("weight") or 0) for s in block), default=0)
         k = 0
-        while k < len(block) and specs:
-            w = round((block[k].get("weight") or 0) / 1000, 2)
-            r = block[k].get("repetitionCount") or 0
-            hit = next((s for s in specs if abs(s[0] - w) < 0.01 and s[1] == r), None)
-            if hit is None:
-                break
-            specs.remove(hit)
+        while k < len(block) and k < steps and (block[k].get("weight") or 0) < top:
             k += 1
         kept.extend(block[k:])
         i = j

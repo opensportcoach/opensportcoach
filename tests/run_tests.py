@@ -214,6 +214,36 @@ def test_one_rest_per_lift_the_watch_the_app_and_the_score_agree():
             f"{key}: the app shows other rests than the watch counts"
 
 
+def test_a_warmup_ramp_is_recognised_by_its_shape_not_its_numbers():
+    """Changing a ramp must not turn every past session's ramp into working sets. Until 2026-12-08 a
+    warm-up was matched on today's exact (kg, reps): the bench's 70x10 + 80x5 before the 09-06 rebase,
+    and its 60x10 + 70x5 after v8.22, became phantom working sets in every history view."""
+    key = ("BENCH_PRESS", "BARBELL_BENCH_PRESS")
+    saved = export.WARMUP_SPECS.get(key)
+    export.WARMUP_SPECS[key] = [(60, 5), (70, 3)]   # today's ramp, whatever the athlete's is
+    try:
+        b = lambda kg, r: _set(*key, kg, r)  # noqa: E731
+        work = lambda kg, n=4: [b(kg, 10) for _ in range(n)]  # noqa: E731
+        for name, sets, want in [
+            ("today's ramp", [b(60, 5), b(70, 3)] + work(80), 4),
+            ("the ramp before today's", [b(60, 10), b(70, 5)] + work(80), 4),
+            ("an older ramp, at another working load", [b(70, 10), b(80, 5)] + work(85), 4),
+            ("no ramp at all", work(80), 4),
+            ("a ramp set at the working load cannot be told from work", [b(60, 10), b(80, 5)] + work(80, 3), 4),
+            ("a back-off set after the work", [b(60, 5)] + work(80, 2) + [b(60, 5)], 3),
+            ("never more sets than the ramp has steps", [b(40, 10), b(60, 5), b(70, 3)] + work(80), 5),
+        ]:
+            got = len(export.strip_warmups(sets))
+            assert got == want, f"{name}: {got} working sets kept, expected {want}"
+        light = [_set("ROW", "SINGLE_ARM_CABLE_ROW", kg, 12) for kg in (30, 40, 40)]
+        assert len(export.strip_warmups(light)) == 3, "a lift the program does not ramp keeps every set"
+    finally:
+        if saved is None:
+            export.WARMUP_SPECS.pop(key, None)
+        else:
+            export.WARMUP_SPECS[key] = saved
+
+
 # --------------------------------------------------------------------------- #
 # units: per-arm vs summed — the P0-4 bug
 # --------------------------------------------------------------------------- #
