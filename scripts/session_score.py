@@ -300,7 +300,13 @@ def day_rows(ns: dict, name: str, keys: set) -> tuple[str | None, str | None, li
         drop = set(variant.get("drop") or ()) | set((variant.get("swap") or {}).keys())
         main = [e for e in main if e[0] not in drop][: variant.get("keep") or None]
     core = list(((lead.get(day) or {}).get("block")) or ())
-    return day, (variant or prog[day])["name"], core + main
+    # Each row's rest is the countdown the watch ran under THAT version (build_workouts.set_rest), not
+    # the tuple's rest_s: until 2026-12-08 the score graded a 1:40 watch rest against 180 s on the bench.
+    import build_workouts as bw
+    def watched(e, block):
+        return (*e[:7], bw.set_rest(e, block, ns), *e[8:])
+    return (day, (variant or prog[day])["name"],
+            [watched(e, "core") for e in core] + [watched(e, "main") for e in main])
 
 
 def _kind(kind: str) -> tuple[str, bool]:

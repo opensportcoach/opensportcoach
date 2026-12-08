@@ -74,12 +74,15 @@ FORMAT. PROGRAM maps a day key to {{"name", "desc", "exercises"}}; every exercis
             every set -> add weight). For "time": seconds. "fixed": a single-target protocol.
             "power": explosive reps (jumps, throws) — a target count, never progressed by load.
   weight    PER ARM for two-dumbbell lifts; None = bodyweight
+  rest_s    seconds between this lift's series — the watch counts it down only with
+            REST_FROM_EXERCISE = True; otherwise every lift rests SET_REST_SECS
   kind      "reps" | "time" | "fixed" | "power", or "<kind>_per_side" for one-side-at-a-time work
 Every day key must also be listed in athlete.json -> managed_workouts, or it never reaches the
 watch.
 
 OPTIONAL names (engine defaults in brackets): VARIANTS [none], WARMUPS [none], STEP_NOTES [none],
 LEAD — a prescribed block before the day's lifts [none], SET_REST_SECS [90], CORE_REST_SECS [45],
+REST_FROM_EXERCISE [False: every lift rests SET_REST_SECS], SET_REST_BY_ID [none],
 FIXED_INCREMENT [2.5 kg], SPLIT_LOAD_ALLOWED [none], SPLIT_SEED [none], DAY_LABEL [the day names],
 SIDE_LABELS [("Right side", "Left side")]. workouts/FORMAT.md documents each of them.
 """

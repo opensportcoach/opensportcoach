@@ -312,11 +312,12 @@ def _call_program(A, daily: dict | None) -> dict | None:
 
 
 def _program_day_view(A, key: str, spec: dict) -> dict:
+    import build_workouts as bw
     ed = _ed()
     phases = _phases(A, key, spec["exercises"])
     return {"key": key, "name": spec["name"],
             "exercises": [{"exid": e[0], "routine": e[1], "category": e[2], "name": e[3], "label": ed.pretty(e[2], e[3]),
-                           "sets": e[4], "value": e[5], "weight": e[6], "rest_s": e[7], "kind": e[8], "phase": ph,
+                           "sets": e[4], "value": e[5], "weight": e[6], "rest_s": bw.set_rest(e), "kind": e[8], "phase": ph,
                            # PER ARM for two-dumbbell lifts (program.py's format); plates only on machines
                            "per_hand": (e[2], e[3]) in ed.TWO_DB, "machine": (e[2], e[3]) in ed.MACHINE}
                           for e, ph in zip(spec["exercises"], phases)]}
@@ -387,8 +388,8 @@ def _gym_day_plan(A, key: str, gym: list) -> dict:
     import build_workouts as bw
     ed = _ed()
     lead = (bw.LEAD.get(key) or {}).get("block", [])
-    rows = [(ex, bw.CORE_REST_SECS) for ex in lead]
-    rows += [(ex, bw.SET_REST_BY_ID.get(ex[0], bw.SET_REST_SECS)) for ex in A.program.PROGRAM[key]["exercises"]]
+    rows = [(ex, bw.set_rest(ex, "core")) for ex in lead]
+    rows += [(ex, bw.set_rest(ex)) for ex in A.program.PROGRAM[key]["exercises"]]
     last = next((s for s in gym if s.day == key), None)
     return {"min": round(sum(_est_s(ex, rest, len(bw.WARMUPS.get(ex[0], []))) for ex, rest in rows) / 60),
             "min_source": "program", "sets": sum(ex[4] for ex, _ in rows),
@@ -1017,7 +1018,7 @@ def v_workout(A, activity_id: str) -> dict:
         ed_ = _ed()
         planned["exercises"] = [
             {"exid": e[0], "routine": e[1], "category": e[2], "name": e[3], "label": ed_.pretty(e[2], e[3]),
-             "sets": e[4], "value": e[5], "weight": e[6], "rest_s": e[7], "kind": e[8], "phase": "core",
+             "sets": e[4], "value": e[5], "weight": e[6], "rest_s": bw.set_rest(e, "core"), "kind": e[8], "phase": "core",
              "per_hand": (e[2], e[3]) in ed_.TWO_DB, "machine": (e[2], e[3]) in ed_.MACHINE}
             for e in (bw.LEAD.get(day) or {}).get("block", [])] + planned["exercises"]
         for ex in planned["exercises"]:
@@ -1592,8 +1593,12 @@ def _rules(A) -> list:
     import build_workouts as bw
     import rotation_status as rs
     mmss = lambda s: f"{s // 60}:{s % 60:02d}"  # noqa: E731
-    out = [{"key": mmss(bw.SET_REST_SECS), "label": "Rest between series", "detail": "A countdown on the watch.",
-            "source": "engine"},
+    series = ({"key": "Per lift", "label": "Rest between series",
+               "detail": "A countdown on the watch, each lift its own: heavy compounds longest, isolation shortest.",
+               "source": "program"} if bw.REST_FROM_EXERCISE else
+              {"key": mmss(bw.SET_REST_SECS), "label": "Rest between series", "detail": "A countdown on the watch.",
+               "source": "engine"})
+    out = [series,
            {"key": "Lap", "label": "Between exercises", "detail": "“Press for next” — you control the transitions.",
             "source": "engine"}]
     if bw.LEAD:
@@ -1686,8 +1691,8 @@ def v_program(A) -> dict:
         d["label"] = rs.DAY_LABEL.get(key, spec["name"])
         day_trend = {**trend, **{(r["category"], r["name"]): r for r in lifts if r["day"] == key}}
         lead = (bw.LEAD.get(key) or {}).get("block", [])
-        d["lead"] = [_exercise_row(A, ex, "core", bw.CORE_REST_SECS, day_trend, None) for ex in lead]
-        d["exercises"] = [_exercise_row(A, ex, ph, bw.SET_REST_BY_ID.get(ex[0], bw.SET_REST_SECS), day_trend,
+        d["lead"] = [_exercise_row(A, ex, "core", bw.set_rest(ex, "core"), day_trend, None) for ex in lead]
+        d["exercises"] = [_exercise_row(A, ex, ph, bw.set_rest(ex), day_trend,
                                         by_ex.get((key, ex[0])))
                           for ex, ph in zip(spec["exercises"], _phases(A, key, spec["exercises"]))]
         _tag_rows(d["watch"], [(e["exid"], 1) for e in d["lead"]]
