@@ -64,6 +64,30 @@ SET_REST_SECS: int = getattr(_P, "SET_REST_SECS", 90)
 # rest would turn intervals into singles. Everything not listed keeps SET_REST_SECS.
 SET_REST_BY_ID: dict[str, int] = getattr(_P, "SET_REST_BY_ID", {})
 CORE_REST_SECS: int = getattr(_P, "CORE_REST_SECS", 45)
+# True: each lift's own rest_s (the tuple's 8th field) is the countdown between its series, so a heavy
+# compound and a lateral raise rest differently. False (the default): every lift rests SET_REST_SECS,
+# and rest_s is not read at all. SET_REST_BY_ID outranks both.
+REST_FROM_EXERCISE: bool = getattr(_P, "REST_FROM_EXERCISE", False)
+
+
+def set_rest(ex, block: str = "main", ns: dict | None = None) -> int:
+    """Seconds between this lift's series: the countdown the watch runs. The ONE reading of a lift's
+    rest — the watch, the day's estimate, the app's plan and the session score all ask here.
+
+    Until 2026-12-08 there were two: the watch counted SET_REST_SECS (1:40) while the session score
+    and the app read the tuple's rest_s (180 s on the bench, 60 s on a calf raise), so his rests were
+    graded against numbers no watch had asked for. `ns` is a program namespace from another date
+    (session_score.program_at); without it, the athlete's current program."""
+    def get(key, default):
+        return ns.get(key, default) if ns is not None else getattr(_P, key, default)
+    if block == "core":
+        return int(get("CORE_REST_SECS", 45))
+    by_id = get("SET_REST_BY_ID", {})
+    if ex[0] in by_id:
+        return int(by_id[ex[0]])
+    if get("REST_FROM_EXERCISE", False) and ex[7]:
+        return int(ex[7])
+    return int(get("SET_REST_SECS", 90))
 SIDE_LABELS: tuple = getattr(_P, "SIDE_LABELS", ("Right side", "Left side"))
 # The step text the engine writes itself, so an athlete can have it in their own language
 # (e.g. Spanish, 2026-10-04). An athlete's TEXT overrides any of these keys; the defaults are
@@ -235,7 +259,7 @@ def lead_block(order: int, spec: dict):
     steps = []
     # child_id 90+ keeps the core block's repeat ids clear of the day's own 1..n.
     for n, ex in enumerate(spec["block"], start=90):
-        group, order = exercise_group(order, n, ex, CORE_REST_SECS, block="core")
+        group, order = exercise_group(order, n, ex, set_rest(ex, "core"), block="core")
         steps.extend(group)
     return steps, order
 
@@ -280,9 +304,9 @@ def build_day(key: str, day: dict) -> dict:
         for ww, wr in WARMUPS.get(exid, []):
             wsteps, order = warmup_steps(order, cat, name, ww, wr)
             steps.extend(wsteps)
-        group, order = exercise_group(order, i, ex, SET_REST_BY_ID.get(exid, SET_REST_SECS))
+        group, order = exercise_group(order, i, ex, set_rest(ex))
         steps.extend(group)
-    est = sum(s * (45 + r) for _, _, _, _, s, _, _, r, _ in day["exercises"])
+    est = sum(ex[4] * (45 + set_rest(ex)) for ex in day["exercises"])
     if key in LEAD:
         est += LEAD[key]["minutes"] * 60
     return {
