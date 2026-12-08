@@ -213,21 +213,13 @@ def bump_rows(sessions: list, history: dict, owners: dict, prog: dict | None = N
 
 
 def _increment(block: str, cat: str, kind: str, w_plan: float | None) -> str:
-    """The next step this prescription earns, in the terms its own rule is written in.
-
-    The core block has its own, his (memory/preference/core-must-progress.md, v8.4): "+2 kg on a
-    plate, feet further back on the TRX, or +2 reps". The TRX case is keyed on the catalog CATEGORY,
-    not on the exercise id — ids are per-day slots and C6 is the fallout only by convention.
-    """
-    if block == "core":
-        if cat == "SUSPENSION":
-            return "feet further back (the angle, not more reps)"
-        if w_plan:
-            return "+2kg (the hold or the reps stay)"
-        return "+5s" if kind.startswith("time") else "+2 reps"
-    if kind == "fixed":
-        return "+2.5kg"
-    return "+weight (reset reps to range bottom)"
+    """The next step this prescription earns, with why, as the bump signal prints it. The rule itself
+    is build_workouts.next_step(), which the watch's step note reads too: until 2026-12-08 the two
+    were written apart, and the watch told a bodyweight core rep step "-> +weight" while the signal
+    said "+2 reps"."""
+    import build_workouts as bw
+    step, why = bw.next_step(block, cat, kind, w_plan)
+    return f"{step} ({why})" if why else step
 
 
 def _step_unit(block: str, cat: str, kind: str, w_plan: float | None, per_hand: bool,

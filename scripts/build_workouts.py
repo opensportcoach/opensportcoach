@@ -69,7 +69,9 @@ SIDE_LABELS: tuple = getattr(_P, "SIDE_LABELS", ("Right side", "Left side"))
 # (e.g. Spanish, 2026-10-04). An athlete's TEXT overrides any of these keys; the defaults are
 # the exact strings every build used before, so an athlete without TEXT builds byte-identical.
 TEXT: dict[str, str] = {
-    "range": "Range {lo}-{hi} · all sets at {hi} -> +weight",
+    # {step} is next_step()'s: "+weight" for a main lift (the string every build had before), the
+    # core rule's own step in a core block. An athlete's own "range" may leave {step} out.
+    "range": "Range {lo}-{hi} · all sets at {hi} -> {step}",
     "fixed": "Single-target {sets}x{value} · all clean -> +{step}kg",
     "next_exercise": "Push for the next exercise",
     **getattr(_P, "TEXT", {}),
@@ -122,7 +124,29 @@ def verify_against_fit() -> None:
         sys.exit("FIT verification FAILED: " + ", ".join(bad))
 
 
-def exercise_group(order: int, child_id: int, ex, set_rest_s: int = SET_REST_SECS) -> tuple[list, int]:
+def next_step(block: str, cat: str, kind: str, weight: float | None) -> tuple[str, str]:
+    """The step a prescription earns when its rule fires, and why it is that step — ONE definition,
+    read by the watch's step note (exercise_group) and by the bump signal (progression_report).
+
+    A main lift adds weight and resets its reps to the bottom of the range; a fixed-target lift adds a
+    plate. The core block has its own rule (v8.4): "+2 kg on a plate, feet further back on the TRX, or
+    +2 reps". The TRX case is keyed on the catalog CATEGORY, not on the exercise id: ids are per-day
+    slots. Until 2026-12-08 the watch said "-> +weight" under every rep step, so a bodyweight ab wheel
+    whose next step is two more reps was told to add load.
+    """
+    if block == "core":
+        if cat == "SUSPENSION":
+            return "feet further back", "the angle, not more reps"
+        if weight:
+            return "+2kg", "the hold or the reps stay"
+        return ("+5s" if kind.startswith("time") else "+2 reps"), ""
+    if kind == "fixed":
+        return "+2.5kg", ""
+    return "+weight", "reset reps to range bottom"
+
+
+def exercise_group(order: int, child_id: int, ex, set_rest_s: int = SET_REST_SECS,
+                   block: str = "main") -> tuple[list, int]:
     """One exercise = a repeat group + a trailing lap-button rest.
 
     REST SCHEME (2026-08-01): inside the group, rests BETWEEN SERIES are a
@@ -155,7 +179,7 @@ def exercise_group(order: int, child_id: int, ex, set_rest_s: int = SET_REST_SEC
         # "power" (2026-10-11): explosive reps — jumps, throws — counted like reps but never
         # progressed by load, so no range note and no bump. Quality is the target, not the top.
         if base_kind == "reps":
-            parts.append(TEXT["range"].format(lo=value - 2, hi=value))
+            parts.append(TEXT["range"].format(lo=value - 2, hi=value, step=next_step(block, cat, kind, weight)[0]))
         note = STEP_NOTES.get(ex[0])
         if note:
             parts.insert(0, note)
@@ -211,7 +235,7 @@ def lead_block(order: int, spec: dict):
     steps = []
     # child_id 90+ keeps the core block's repeat ids clear of the day's own 1..n.
     for n, ex in enumerate(spec["block"], start=90):
-        group, order = exercise_group(order, n, ex, CORE_REST_SECS)
+        group, order = exercise_group(order, n, ex, CORE_REST_SECS, block="core")
         steps.extend(group)
     return steps, order
 
