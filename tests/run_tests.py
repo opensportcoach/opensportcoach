@@ -162,6 +162,16 @@ def test_per_side_exercises_carry_their_prescribed_weight():
                     "he cannot follow a load the watch never shows him")
 
 
+def test_a_clap_push_up_counts_as_athletic_like_the_other_plyometric_pushes():
+    """A clap push-up sat in the PUSH_UP category and counted as chest volume until 2026-12-08, while
+    the explosive push-up and the med-ball pass it replaced were Athletic: the pair map had no entry.
+    Power work is never progressed by load and is not muscle volume."""
+    for name in ("CLAPPING_PUSH_UP", "EXPLOSIVE_PUSH_UP", "MEDICINE_BALL_CHEST_PASS"):
+        got = export.muscle_of("PUSH_UP", name)
+        assert got == export.ATHLETIC, f"PUSH_UP/{name} counts as {got}, not {export.ATHLETIC}"
+    assert export.muscle_of("PUSH_UP", "PUSH_UP") == "Chest", "an ordinary push-up is still chest"
+
+
 def test_exercises_without_warmups_are_untouched():
     sets = [_set("CURL", "DUMBBELL_BICEPS_CURL", 20, 12) for _ in range(4)]
     assert len(export.strip_warmups(sets)) == 4

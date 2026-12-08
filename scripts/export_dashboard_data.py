@@ -144,6 +144,9 @@ MUSCLE_PAIR = {
     # opener, 2026-10-11) — counting it as chest volume would inflate the band it does not train.
     ("PUSH_UP", "MEDICINE_BALL_CHEST_PASS"): ATHLETIC,
     ("PUSH_UP", "EXPLOSIVE_PUSH_UP"): ATHLETIC,
+    # A clap push-up is the same plyometric push (2026-11-18, when one replaced a med-ball pass). Left
+    # to the PUSH_UP category it counted as chest volume: 4 phantom chest sets a week until 2026-12-08.
+    ("PUSH_UP", "CLAPPING_PUSH_UP"): ATHLETIC,
     # Suspension-trainer work is filed under one SUSPENSION category whatever it trains.
     ("SUSPENSION", "PUSH_UP"): "Chest",
     ("SUSPENSION", "ROW"): "Back",
