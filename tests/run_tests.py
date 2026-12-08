@@ -1950,6 +1950,40 @@ def test_a_bump_carries_its_unit_and_no_screen_draws_reps_as_kg():
     assert got == {"C1": ("reps", 16), "C3": ("s", 40), "D3E1": ("kg_per_hand", 16)}, got
 
 
+def test_the_watch_note_names_the_step_the_rule_takes():
+    """The watch wrote "Range lo-hi · all sets at hi -> +weight" under every rep step, so a bodyweight
+    core rep step (an ab wheel whose next step is two more reps) was told to add load, while the bump
+    signal said "+2 reps" (2026-12-08). Both now read build_workouts.next_step(): a main lift's note is
+    the string it always was, a core step names the core rule's own step. Synthetic exercises only."""
+    import build_workouts as bw
+    import progression_report as pr
+
+    def note(ex, block):
+        groups, _ = bw.exercise_group(1, 90, ex, 45, block=block)
+        return groups[0]["workoutSteps"][0].get("description", "")
+    saved = bw.TEXT, bw.STEP_NOTES
+    bw.TEXT = {**saved[0], "range": "Range {lo}-{hi} · all sets at {hi} -> {step}"}
+    bw.STEP_NOTES = {}
+    try:
+        wheel = ("C1", "", "CORE", "KNEELING_AB_WHEEL", 3, 18, None, 45, "reps")
+        bug = ("C8", "", "HIP_STABILITY", "WEIGHTED_DEAD_BUG", 2, 24, 15, 30, "reps")
+        trx = ("C6", "", "SUSPENSION", "ROLLOUT", 3, 10, None, 45, "reps")
+        bench = ("D1E1", "", "BENCH_PRESS", "BARBELL_BENCH_PRESS", 4, 10, 80, 120, "reps")
+        assert note(wheel, "core") == "Range 16-18 · all sets at 18 -> +2 reps", note(wheel, "core")
+        assert note(bug, "core").endswith("-> +2kg"), note(bug, "core")
+        assert note(trx, "core").endswith("-> feet further back"), note(trx, "core")
+        assert note(bench, "main") == "Range 8-10 · all sets at 10 -> +weight", "a main lift's note is unchanged"
+        # An athlete's own "range" without {step} still builds, exactly as it reads.
+        bw.TEXT = {**saved[0], "range": "Rango {lo}-{hi}"}
+        assert note(wheel, "core") == "Rango 16-18"
+    finally:
+        bw.TEXT, bw.STEP_NOTES = saved
+    # One rule: the bump signal prints the same step, with its why.
+    assert pr._increment("core", "CORE", "reps", None) == "+2 reps"
+    assert pr._increment("core", "SUSPENSION", "reps", None) == "feet further back (the angle, not more reps)"
+    assert pr._increment("main", "BENCH_PRESS", "reps", 80) == "+weight (reset reps to range bottom)"
+
+
 def test_a_swapped_exercise_starts_a_clean_history():
     """09-29: the EZ french press became the rope pressdown under D4E8 at the same 30 kg and the
     rope inherited the old lift's `since` and changes. A new lift is a new prescription."""
