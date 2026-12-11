@@ -83,7 +83,8 @@ watch.
 OPTIONAL names (engine defaults in brackets): VARIANTS [none], WARMUPS [none], STEP_NOTES [none],
 LEAD — a prescribed block before the day's lifts [none], SET_REST_SECS [90], CORE_REST_SECS [45],
 REST_FROM_EXERCISE [False: every lift rests SET_REST_SECS], SET_REST_BY_ID [none],
-FIXED_INCREMENT [2.5 kg], SPLIT_LOAD_ALLOWED [none], SPLIT_SEED [none], DAY_LABEL [the day names],
+FIXED_INCREMENT [2.5 kg], LOAD_HELD — loads held on purpose, id -> reason [none],
+SPLIT_LOAD_ALLOWED [none], SPLIT_SEED [none], DAY_LABEL [the day names],
 SIDE_LABELS [("Right side", "Left side")]. workouts/FORMAT.md documents each of them.
 """
 from __future__ import annotations

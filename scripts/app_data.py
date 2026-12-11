@@ -1481,7 +1481,9 @@ def _exercise_row(A, ex: tuple, phase: str, rest_s: int, trend: dict, audit: dic
     base, per_side = _base_kind(kind)
     per_hand, machine = (cat, name) in ed.TWO_DB, (cat, name) in ed.MACHINE
     imp = _implement(A, ex, per_hand, machine)
-    step = bw.FIXED_INCREMENT.get(exid) or INCREMENT.get(imp)
+    # A held load (build_workouts.LOAD_HELD) has no next weight: the app draws the hold and its reason.
+    held = bw.LOAD_HELD.get(exid)
+    step = None if held else (bw.FIXED_INCREMENT.get(exid) or INCREMENT.get(imp))
     warm = [list(w) for w in bw.WARMUPS.get(exid, [])]
     t = trend.get((cat, name))
     return {
@@ -1498,6 +1500,8 @@ def _exercise_row(A, ex: tuple, phase: str, rest_s: int, trend: dict, audit: dic
         "trend": [p["score"] for p in (t or {}).get("points", [])[-6:]],
         "trend_score": (t or {}).get("score"),
         "audit": audit,
+        # Only on a held lift, so every other row is the shape it always was.
+        **({"held": held} if held else {}),
     }
 
 

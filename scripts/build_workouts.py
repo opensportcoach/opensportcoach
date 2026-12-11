@@ -56,6 +56,11 @@ WARMUPS: dict[str, list] = getattr(_P, "WARMUPS", {})
 TIMED_WARMUPS: dict[str, list] = getattr(_P, "TIMED_WARMUPS", {})
 LEAD: dict[str, dict] = getattr(_P, "LEAD", {})
 FIXED_INCREMENT: dict[str, float] = getattr(_P, "FIXED_INCREMENT", {})
+# Lifts whose load the athlete holds ON PURPOSE, keyed by exercise id -> the reason in their words
+# (e.g. the range of motion shrinks above it). next_step() names a hold instead of "+weight", so the
+# watch never cues a load the athlete has refused, and progression_report.bump_rows() raises no bump
+# for it. The ask still binds: the audit still reads STALE if the held load is not met.
+LOAD_HELD: dict[str, str] = getattr(_P, "LOAD_HELD", {})
 SPLIT_SEED: dict[str, str] = getattr(_P, "SPLIT_SEED", {})
 SPLIT_LOAD_ALLOWED: set = getattr(_P, "SPLIT_LOAD_ALLOWED", set())
 SET_REST_SECS: int = getattr(_P, "SET_REST_SECS", 90)
@@ -97,6 +102,8 @@ TEXT: dict[str, str] = {
     # core rule's own step in a core block. An athlete's own "range" may leave {step} out.
     "range": "Range {lo}-{hi} · all sets at {hi} -> {step}",
     "fixed": "Single-target {sets}x{value} · all clean -> +{step}kg",
+    "fixed_held": "Single-target {sets}x{value} · {step}",
+    "held": "hold the load",
     "next_exercise": "Push for the next exercise",
     **getattr(_P, "TEXT", {}),
 }
@@ -148,7 +155,8 @@ def verify_against_fit() -> None:
         sys.exit("FIT verification FAILED: " + ", ".join(bad))
 
 
-def next_step(block: str, cat: str, kind: str, weight: float | None) -> tuple[str, str]:
+def next_step(block: str, cat: str, kind: str, weight: float | None,
+              exid: str | None = None, held: dict | None = None) -> tuple[str, str]:
     """The step a prescription earns when its rule fires, and why it is that step — ONE definition,
     read by the watch's step note (exercise_group) and by the bump signal (progression_report).
 
@@ -157,7 +165,13 @@ def next_step(block: str, cat: str, kind: str, weight: float | None) -> tuple[st
     +2 reps". The TRX case is keyed on the catalog CATEGORY, not on the exercise id: ids are per-day
     slots. Until 2026-12-08 the watch said "-> +weight" under every rep step, so a bodyweight ab wheel
     whose next step is two more reps was told to add load.
+
+    A lift in LOAD_HELD (or the `held` a caller hands in for a synthetic program) names a hold, with
+    the athlete's reason, whatever its block: its load stays where they chose to keep it.
     """
+    held = LOAD_HELD if held is None else held
+    if exid is not None and exid in held:
+        return TEXT["held"], held[exid]
     if block == "core":
         if cat == "SUSPENSION":
             return "feet further back", "the angle, not more reps"
@@ -203,10 +217,12 @@ def exercise_group(order: int, child_id: int, ex, set_rest_s: int = SET_REST_SEC
         # "power" (2026-10-11): explosive reps — jumps, throws — counted like reps but never
         # progressed by load, so no range note and no bump. Quality is the target, not the top.
         if base_kind == "reps":
-            parts.append(TEXT["range"].format(lo=value - 2, hi=value, step=next_step(block, cat, kind, weight)[0]))
+            parts.append(TEXT["range"].format(lo=value - 2, hi=value, step=next_step(block, cat, kind, weight, ex[0])[0]))
         note = STEP_NOTES.get(ex[0])
         if note:
             parts.insert(0, note)
+        elif base_kind == "fixed" and ex[0] in LOAD_HELD:
+            parts.append(TEXT["fixed_held"].format(sets=sets, value=value, step=TEXT["held"]))
         elif base_kind == "fixed":
             step_kg = FIXED_INCREMENT.get(ex[0], 2.5)
             parts.append(TEXT["fixed"].format(sets=sets, value=value, step=f"{step_kg:g}"))

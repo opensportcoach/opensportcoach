@@ -2055,6 +2055,64 @@ def test_the_watch_note_names_the_step_the_rule_takes():
     assert pr._increment("main", "BENCH_PRESS", "reps", 80) == "+weight (reset reps to range bottom)"
 
 
+def test_a_held_load_earns_no_bump_and_the_watch_never_cues_it():
+    """An athlete can hold a lift's load on purpose (more weight shortens the range), but double
+    progression had no way to say so: the watch's note kept cueing "+weight" and the bump signal kept
+    proposing the load they had refused, so the coach had to remember to ignore both. LOAD_HELD names
+    the lift and the reason; next_step() names a hold, bump_rows() raises nothing, the page draws the
+    hold. Without LOAD_HELD every note and signal is the one it always was. Synthetic exercises only."""
+    import app_artifact
+    import build_workouts as bw
+    import progression_report as pr
+
+    reason = "full range over load"
+    ext = ("X1", "", "TRICEPS_EXTENSION", "ROPE_PRESSDOWN", 3, 15, 10, 75, "reps")
+    single = ("X2", "", "BENCH_PRESS", "BARBELL_BENCH_PRESS", 3, 5, 80, 150, "fixed")
+
+    # One rule: the step, with the athlete's reason as its why. An empty LOAD_HELD changes nothing.
+    assert bw.next_step("main", "TRICEPS_EXTENSION", "reps", 10, "X1", {"X1": reason}) == ("hold the load", reason)
+    assert bw.next_step("main", "TRICEPS_EXTENSION", "reps", 10, "X1", {})[0] == "+weight"
+    assert bw.next_step("main", "TRICEPS_EXTENSION", "reps", 10)[0] == "+weight", "no id, no hold"
+
+    def note(ex):
+        groups, _ = bw.exercise_group(1, 90, ex, 75)
+        return groups[0]["workoutSteps"][0].get("description", "")
+    saved = bw.TEXT, bw.STEP_NOTES, bw.LOAD_HELD
+    bw.TEXT = {**saved[0], "range": "Range {lo}-{hi} · all sets at {hi} -> {step}",
+               "fixed": "Single-target {sets}x{value} · all clean -> +{step}kg",
+               "fixed_held": "Single-target {sets}x{value} · {step}", "held": "hold the load"}
+    bw.STEP_NOTES = {}
+    try:
+        bw.LOAD_HELD = {"X1": reason, "X2": reason}
+        assert note(ext) == "Range 13-15 · all sets at 15 -> hold the load", note(ext)
+        assert note(single) == "Single-target 3x5 · hold the load", note(single)
+        bw.LOAD_HELD = {}
+        assert note(ext) == "Range 13-15 · all sets at 15 -> +weight", "an athlete without holds is unchanged"
+        assert note(single) == "Single-target 3x5 · all clean -> +2.5kg"
+    finally:
+        bw.TEXT, bw.STEP_NOTES, bw.LOAD_HELD = saved
+
+    # The bump signal: the same clean session fires for a free lift and stays silent for a held one.
+    prog = {"d1": {"exercises": [ext]}}
+    owners = {("TRICEPS_EXTENSION", "ROPE_PRESSDOWN"): {"d1"}}
+    hist = {"d1/X1": {"since_ts": "2026-01-01 00:00:00"}}
+    sets = [_set("TRICEPS_EXTENSION", "ROPE_PRESSDOWN", 10, 15) for _ in range(3)]
+    sessions = [_sess("d1", "2026-01-05 18:00:00", sets, 1)]
+    saved = pr.TWO_DB, pr.UNILATERAL
+    pr.TWO_DB, pr.UNILATERAL = set(), set()
+    try:
+        free = pr.bump_rows(sessions, hist, owners, prog, {})
+        held = pr.bump_rows(sessions, hist, owners, prog, {}, {"X1": reason})
+    finally:
+        pr.TWO_DB, pr.UNILATERAL = saved
+    assert [b["exid"] for b in free] == ["X1"], free
+    assert held == [], "a held load earns no bump, however clean"
+
+    # The page draws the hold and its reason, never a next weight.
+    row = {"sets": 3, "value": 15, "weight": 10, "base": "reps", "range": [13, 15], "next_weight": None, "held": reason}
+    assert app_artifact.beat(row) == f"hold 10 kg — {reason}", app_artifact.beat(row)
+
+
 def test_a_swapped_exercise_starts_a_clean_history():
     """09-29: the EZ french press became the rope pressdown under D4E8 at the same 30 kg and the
     rope inherited the old lift's `since` and changes. A new lift is a new prescription."""

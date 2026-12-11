@@ -279,6 +279,7 @@ function beat(e: any, core: boolean, defs: Defs): Row['c'] {
   if (e.base === 'power') return { v: 'Speed', sub: 'every rep crisp — never by load', col: 'var(--tx2)', bg: 'var(--s2)', icon: IC.minus, tip: 'Power work progresses by quality and speed only.' };
   if (e.per_side) return { v: 'Time first', sub: `${e.value} s / side, then load`, col: 'var(--tx2)', bg: 'var(--s2)', icon: IC.minus, tip: 'Time per side: time first, then load.' };
   if (isTime(e)) return { v: 'Hold', sub: last ?? 'the week’s intensity', col: 'var(--tx2)', bg: 'var(--s2)', icon: IC.minus, tip: 'Timed work progresses with the week’s intensity.' };
+  if (e.held) return { v: 'Hold', sub: `${e.weight != null ? loadTxt(e, e.weight) : 'body weight'} — ${e.held}`, col: 'var(--tx2)', bg: 'var(--s2)', icon: IC.minus, tip: 'Load held on purpose: no bump, whatever the reps.' };
   if (e.next_weight != null && e.weight != null) return { v: `+${kg(e.next_weight - e.weight)} kg${e.per_hand ? ' / hand' : ''}`, sub: `all ${e.sets} at ${e.range?.[1] ?? e.value} → ${loadTxt(e, e.next_weight)}${last ? ` · ${last}` : ''}`, col: 'var(--g)', bg: 'var(--gt)', icon: IC.up, tip: tip(defs, 'next_target') };
   return { v: 'Add reps', sub: last ?? 'then load', col: 'var(--g)', bg: 'var(--gt)', icon: IC.up, tip: tip(defs, 'next_target') };
 }

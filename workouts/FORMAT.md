@@ -61,6 +61,12 @@ The reference fetches (ours, and a Garmin-native swim envelope) were compared fi
 - **Bodyweight:** omit `weightValue`/`weightUnit` entirely.
 - **Time-based work** (planks): `endCondition` time (id 2), `endConditionValue` = seconds.
 - Reps come back as floats (12 → 12.0) — normal.
+- **The step's note** (`description`, grey subtext under the headline) carries the progression rule:
+  a reps step reads `Range lo-hi · all sets at hi -> <step>`, where `<step>` is
+  `build_workouts.next_step()`'s — `+weight` for a main lift, the core rule's own step in a core
+  block. A lift in the program's `LOAD_HELD` (exercise id → the athlete's reason) reads
+  `hold the load` instead, and its bump signal never fires: the athlete holds that load on purpose.
+  The held ask still binds, so the audit still reads STALE if it goes unmet.
 
 ## Warm-up step (optional, before an exercise's working sets)
 

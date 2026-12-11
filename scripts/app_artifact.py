@@ -63,7 +63,7 @@ def _badge(b: dict | None) -> dict:
 
 def _exercise(e: dict) -> dict:
     return {**_pick(e, "routine", "label", "sets", "value", "weight", "kind", "base", "per_side", "per_hand", "load", "phase",
-                    "note", "range", "next_weight", "trend", "trend_score"),
+                    "note", "range", "next_weight", "held", "trend", "trend_score"),
             "audit": e.get("audit") and _pick(e["audit"], "status", "impossible", "abandoned", "skipped", "implied_e1rm", "best_e1rm", "sessions", "last")}
 
 
@@ -473,6 +473,8 @@ def beat(x: dict) -> str:
         return f"time first ({x.get('value')} s / side), then load"
     if x.get("base") == "time":
         return x.get("note") or "the week’s intensity"
+    if x.get("held"):
+        return f"hold {load_txt(x)} — {x['held']}"
     if x.get("next_weight") is not None:
         return f"all {x.get('sets')} sets at {(x.get('range') or [None, x.get('value')])[1]} → {load_txt(x, x['next_weight'])}"
     return f"all {x.get('sets')} sets at {x.get('value')} → add reps or load"
