@@ -524,6 +524,7 @@ function ExerciseRow({ e, i, p, open, toggle, offline, askAbout, propose, day: d
   else if (e.base === 'power') { beat = `${e.note ?? 'max speed'} · every rep crisp — never by load`; beatI = '⚡'; beatC = 'var(--tx2)'; beatTip = 'Power work progresses by quality and speed only.'; }
   else if (e.per_side) { beat = `time first (${e.value} s / side), then load`; beatI = '⇄'; beatC = 'var(--tx2)'; beatTip = 'Time per side: time first, then load.'; }
   else if (e.base === 'time') { beat = e.note ?? 'the week’s intensity'; beatI = '⏱'; beatC = 'var(--tx2)'; beatTip = 'Timed work progresses with the week’s intensity.'; }
+  else if (e.held) { beat = `hold ${loadTxt(e)} — ${e.held}`; beatI = '='; beatC = 'var(--tx2)'; beatTip = 'Load held on purpose: no bump, whatever the reps.'; }
   else if (e.next_weight != null) beat = `all ${e.sets} sets at ${e.range?.[1] ?? e.value} → ${loadTxt(e, e.next_weight)}`;
   else beat = `all ${e.sets} sets at ${e.value} → add reps or load`;
   const reached = a && a.sessions > 0 && a.met === a.sessions;

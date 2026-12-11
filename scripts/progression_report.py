@@ -123,7 +123,7 @@ def bump_signals(sessions: list, history: dict, owners: dict, prog: dict | None 
 
 
 def bump_rows(sessions: list, history: dict, owners: dict, prog: dict | None = None,
-              lead: dict | None = None) -> list[dict]:
+              lead: dict | None = None, held: dict | None = None) -> list[dict]:
     """Prescriptions whose latest attempt(s) hit the rep target on all planned sets AT the
     programmed weight -> time to add weight (the double-progression trigger, automated).
 
@@ -145,9 +145,14 @@ def bump_rows(sessions: list, history: dict, owners: dict, prog: dict | None = N
     # A synthetic program gets exactly the core blocks the caller hands it — never the real LEAD,
     # which has nothing to do with a fixture's days.
     rows = bw.prescriptions() if prog is None else bw.prescriptions(prog, lead or {})
+    # A load the athlete holds on purpose (build_workouts.LOAD_HELD) earns no bump, however clean.
+    # Like the core blocks, a synthetic program gets only the holds its caller hands it.
+    held_ids = bw.LOAD_HELD if prog is None else (held or {})
     out = []
     for day_key, ex, block in rows:
         exid, _, cat, name, sets_n, top, w_plan, _, kind = ex
+        if exid in held_ids:
+            continue
         held = kind.startswith("time")
         if kind not in ("reps", "fixed", "time", "reps_per_side", "time_per_side"):
             continue
