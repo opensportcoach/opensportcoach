@@ -23,7 +23,7 @@ Per format:
   running            work ends on time/distance/lap.button; a target is no.target, a custom
                      heart-rate range in bpm (60 <= low < high <= 220), or a custom pace range in
                      m/s, slower first (15:00 to 2:00 per km). Format added 2026-10-11; pace
-                     2026-12-12, encoded but not yet proven by a round trip (FORMAT.md, "Runs").
+                     2026-12-12, proven by a round trip the same day (FORMAT.md, "Runs").
   cycling            work ends on time/lap.button (never distance); a target is no.target, a custom
                      power range in watts (1 <= low < high <= 2000) or a heart-rate range in bpm.
                      Format added 2026-11-28.
