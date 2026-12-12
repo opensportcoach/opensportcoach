@@ -181,9 +181,19 @@ repeat as `repeat_until_steps_cmplt` back to the stride, ×4; every description 
   stride ends on the lap button, so he starts the next rep when he is back at the line.
 - **Target: a custom heart-rate range in bpm.** `targetType` `{4, "heart.rate.zone"}`,
   `targetValueOne` low, `targetValueTwo` high, `zoneNumber` null. Strides carry `no.target` on purpose
-  — short and by feel, and an HR alert lags them by 20 s. **Pace targets are not used yet**: the id for
-  `pace.zone` disagrees between sources (the garminconnect library calls 6 "open"), and a wrong target
-  id comes back with a plausible name, as with swim strokes. Prove it with its own probe first.
+  — short and by feel, and an HR alert lags them by 20 s.
+- **Target: a custom pace range — ENCODED 2026-12-12, NOT YET PROVEN.** `Run(..., pace=(fast, slow))`
+  in seconds per km, e.g. `(320, 330)` for 5:20–5:30/km. Sent as `targetType` `{6, "pace.zone"}` with
+  `targetValueOne` the **slower** pace and `targetValueTwo` the faster, both in **m/s** rounded to the
+  mm/s (5:30/km → 3.03, 5:20/km → 3.125), `zoneNumber` null. The sources now agree on the id:
+  garminconnect 0.3.20 has `TargetType.PACE_ZONE = 6`, and its `PaceTarget` takes m/s "so the slower
+  pace is the lower limit". (An older version called 6 "open", which is why this waited.) The gate
+  accepts it on runs only, 15:00 to 2:00 per km, and one target per step.
+  **Its first use is a probe**, attended and with the athlete's confirm, like every format here:
+  `sync_workouts.py --only <key>` on one workout with a pace step. Then check the round trip (Garmin
+  echoes id 6 as `pace.zone`, values unchanged to the mm/s) and the FIT file. Expected there:
+  `target_type: speed`, with `custom_target_speed_low/high` the same two speeds. Only then put it in a
+  week. Until the probe, write "proven" nowhere for pace.
 - No exercise keys on run steps: the step headline is the step type and its duration or target.
 - `sync_workouts.py` compares the target (key, low, high, zone) in its round-trip signature, but only
   on steps that HAVE one — every no-target workout keeps the signature, and the content hash, it had.
