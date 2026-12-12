@@ -2656,7 +2656,7 @@ def test_the_gate_passes_a_run_and_checks_its_targets():
         "an HR range that is not bpm passed (a zone fraction or a speed would alert at nonsense)")
     assert broken(lambda st: st.update(zoneNumber=2)), "an unproven zone-number target passed"
     assert broken(lambda st: st["targetType"].update(workoutTargetTypeKey="pace.zone")), (
-        "an unproven target type passed")
+        "a pace key carrying the heart-rate id, with bpm values, passed")
     assert broken(lambda st: st.update(endCondition=_cond("reps"), endConditionValue=10)), (
         "a run step ending on reps passed")
     assert broken(lambda st: st["stepType"].update(stepTypeId=4)), (
@@ -2688,6 +2688,76 @@ def test_the_sync_signature_carries_a_run_target_and_spares_every_other_step():
     rows = json.loads(sw.comparable(base))["steps"]
     assert len(rows[0]) == 10, "a no-target step's signature changed shape — every recorded hash would break"
     assert len(rows[1]) == 14 and rows[1][10:] == ["heart.rate.zone", 118.0, 140.0, None]
+
+
+# --- run pace targets (2026-12-12) ----------------------------------------------
+# A run step's second kind of target: a pace range, written in seconds per km and sent as Connect's
+# "pace.zone" (id 6) in m/s with the slower pace first (garminconnect's PaceTarget). Encoded, and held
+# by the gate, but not yet proven by a round trip: workouts/FORMAT.md says its first use is a probe.
+
+def test_a_run_step_encodes_a_pace_range_in_metres_per_second_slower_first():
+    import workout_dsl as d
+    wk = d.run_workout("TEST · Run", "A test run.", [
+        d.Run("warmup", seconds=600, note="Easy"),
+        d.Run("interval", seconds=900, pace=(320, 330), note="Half pace: 5:20-5:30/km"),
+        d.Run("interval", seconds=600, hr=(118, 150), note="Easy"),
+        d.Run("cooldown", seconds=300)])
+    st = wk["workoutSegments"][0]["workoutSteps"]
+    assert st[1]["targetType"] == {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone", "displayOrder": 6}
+    # 5:30/km = 3.030 m/s is the low (slower) bound, 5:20/km = 3.125 m/s the high: mm/s, as a FIT step holds.
+    assert (st[1]["targetValueOne"], st[1]["targetValueTwo"], st[1]["zoneNumber"]) == (3.03, 3.125, None)
+    assert st[2]["targetType"]["workoutTargetTypeKey"] == "heart.rate.zone", "an HR step changed"
+    assert st[0]["targetType"]["workoutTargetTypeKey"] == "no.target"
+    ok, report = _validate(wk)
+    assert ok, f"a run with a pace step failed the gate: {report}"
+    # A run with no pace step is what it always was: nothing about pace reaches its JSON.
+    plain = d.run_workout("TEST · Run", None, [d.Run("interval", seconds=600, hr=(118, 150))])
+    assert "pace" not in json.dumps(plain)
+    for bad in (lambda: d.Run("interval", seconds=60, hr=(140, 150), pace=(300, 320)),
+                lambda: d.Run("interval", seconds=60, pace=(330, 320)),
+                lambda: d.Run("interval", seconds=60, pace=(60, 320)),
+                lambda: d.Run("interval", seconds=60, pace=(320, 1200))):
+        try:
+            d.run_workout("R", None, [bad()])
+        except ValueError:
+            continue
+        raise AssertionError("two targets, a pace range given slow-first, or one outside 2:00-15:00/km was accepted")
+
+
+def test_the_gate_checks_a_run_pace_target():
+    import workout_dsl as d
+    def wk():
+        return d.run_workout("TEST · Run", None, [d.Run("interval", seconds=900, pace=(320, 330))])
+    assert _validate(wk())[0]
+
+    def broken(mutate):
+        w = wk()
+        mutate(w["workoutSegments"][0]["workoutSteps"][0])
+        return not _validate(w)[0]
+    assert broken(lambda st: st["targetType"].update(workoutTargetTypeId=4)), (
+        "a pace key carrying the heart-rate id passed — Garmin reads the id")
+    assert broken(lambda st: st.update(targetValueOne=3.125, targetValueTwo=3.03)), (
+        "a pace range with the faster pace first passed")
+    assert broken(lambda st: st.update(targetValueOne=320.0, targetValueTwo=330.0)), (
+        "a pace range in s/km instead of m/s passed (it would alert at 1000 km/h)")
+    assert broken(lambda st: st.update(zoneNumber=3)), "an unproven pace zone-number target passed"
+    ride = _ride()
+    ride["workoutSegments"][0]["workoutSteps"][1].update(
+        targetType={"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone"}, targetValueOne=3.03,
+        targetValueTwo=3.125)
+    assert not _validate(ride)[0], "a pace target on a ride passed: it is a run target"
+
+
+def test_the_sync_signature_carries_a_run_pace_target():
+    import copy
+    import sync_workouts as sw
+    import workout_dsl as d
+    base = d.run_workout("TEST · Run", None, [d.Run("interval", seconds=900, pace=(320, 330))])
+    changed = copy.deepcopy(base)
+    changed["workoutSegments"][0]["workoutSteps"][0]["targetValueTwo"] = 3.2
+    assert sw.comparable(base) != sw.comparable(changed), "a pace target change is invisible to sync"
+    row = json.loads(sw.comparable(base))["steps"][0]
+    assert row[10:] == ["pace.zone", 3.03, 3.125, None]
 
 
 # --- rides (2026-11-28) ---------------------------------------------------------

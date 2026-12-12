@@ -33,7 +33,9 @@ real watch before it was written here. Things the watch taught us, kept as rules
   * Kick and pull are a drillType on a freestyle step, with the board / buoy / fins as equipment.
   * A ride step carries ONE target, a custom power range in watts or a heart-rate range in bpm: the
     watch alerts outside it. Never both, and never a zone number (the athlete's zones on Garmin are not
-    the plan's). Distance never ends a ride step: indoors the trainer's distance is Zwift's, and
+    the plan's). A run step likewise: a heart-rate range, or a PACE range given in seconds per km and
+    sent as m/s (Connect's "pace.zone", id 6, slower pace first). Pace is encoded but NOT YET PROVEN
+    by a round trip (workouts/FORMAT.md, "Runs"): its first use is a probe. Distance never ends a ride step: indoors the trainer's distance is Zwift's, and
     outdoors the plan is time or the lap button.
 """
 from __future__ import annotations
@@ -60,8 +62,13 @@ NO_TARGET = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target", "dis
 HR_TARGET = {"workoutTargetTypeId": 4, "workoutTargetTypeKey": "heart.rate.zone", "displayOrder": 4}
 # A custom power range: Connect's "power.zone" target with the watts in targetValueOne/Two and no zone.
 POWER_TARGET = {"workoutTargetTypeId": 2, "workoutTargetTypeKey": "power.zone", "displayOrder": 2}
+# A custom pace range: Connect's "pace.zone" (garminconnect 0.3.20: TargetType.PACE_ZONE = 6; PaceTarget
+# takes m/s, "so the slower pace is the lower limit"). Written here in seconds per km, sent in m/s to
+# the millimetre per second, which is what a FIT workout step can hold (custom speed, scale 1000).
+PACE_TARGET = {"workoutTargetTypeId": 6, "workoutTargetTypeKey": "pace.zone", "displayOrder": 6}
 HR_BPM = (60, 220)
 POWER_W = (1, 2000)
+PACE_S_PER_KM = (120, 900)   # 2:00 to 15:00 per km
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "workouts" / "EXERCISE_CATALOG.json"
 
 
@@ -106,15 +113,17 @@ class Swim:
 
 @dataclass(frozen=True)
 class Run:
-    """One run step. Ends on `seconds`, else on `metres`, else on the lap button. hr: (low, high) bpm,
-    an alert on the watch. kind: warmup · interval · recovery · cooldown. `estimate_s`: what a
-    lap-button step is assumed to last, for the workout's estimated duration."""
+    """One run step. Ends on `seconds`, else on `metres`, else on the lap button. One target at most, an
+    alert on the watch: `hr` (low, high) bpm, or `pace` (fast, slow) in seconds per km, e.g. (320, 330)
+    for 5:20-5:30/km. kind: warmup · interval · recovery · cooldown. `estimate_s`: what a lap-button
+    step is assumed to last, for the workout's estimated duration."""
     kind: str
     seconds: int | None = None
     metres: int | None = None
     hr: tuple[int, int] | None = None
     note: str | None = None
     estimate_s: int | None = None
+    pace: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +168,20 @@ class Repeat:
 
 
 # --- the encoder ------------------------------------------------------------------------------------
+def pace_mps(s_per_km: float) -> float:
+    """Seconds per km -> m/s, to the mm/s a FIT workout step holds."""
+    return round(1000 / s_per_km, 3)
+
+
+def _pace_target(s: dict, pace: tuple) -> None:
+    fast, slow = pace
+    lo_b, hi_b = PACE_S_PER_KM
+    if not lo_b <= fast < slow <= hi_b:
+        raise ValueError(f"pace range {pace} is not (fast, slow) s/km with {lo_b} <= fast < slow <= {hi_b}")
+    s.update(targetType=PACE_TARGET, targetValueOne=pace_mps(slow), targetValueTwo=pace_mps(fast),
+             zoneNumber=None)
+
+
 def _range_target(s: dict, target: dict, rng: tuple, bounds: tuple, what: str, unit: str) -> None:
     lo, hi = rng
     if not bounds[0] <= lo < hi <= bounds[1]:
@@ -219,9 +242,13 @@ class _Encoder:
         if isinstance(item, Run):
             if self.sport != "running":
                 raise ValueError("a Run step outside a run workout")
+            if item.hr and item.pace:
+                raise ValueError(f"run step {item.note!r}: one target, heart rate or pace, not both")
             s = self._end(self._base(item.kind, child, item.note), item.seconds, item.metres)
             if item.hr:
                 _range_target(s, HR_TARGET, item.hr, HR_BPM, "heart-rate", "bpm")
+            elif item.pace:
+                _pace_target(s, item.pace)
             return s
         if isinstance(item, Ride):
             if self.sport != "cycling":

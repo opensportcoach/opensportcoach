@@ -20,8 +20,10 @@ Per format:
                      whole pool lengths; every work step carries a valid strokeType and
                      equipmentType ID (the Connect workout enum — ids, never names).
   cardio_training    work ends on time/distance/reps/lap.button.
-  running            work ends on time/distance/lap.button; a target is no.target or a custom
-                     heart-rate range in bpm (60 <= low < high <= 220). Format added 2026-10-11.
+  running            work ends on time/distance/lap.button; a target is no.target, a custom
+                     heart-rate range in bpm (60 <= low < high <= 220), or a custom pace range in
+                     m/s, slower first (15:00 to 2:00 per km). Format added 2026-10-11; pace
+                     2026-12-12, encoded but not yet proven by a round trip (FORMAT.md, "Runs").
   cycling            work ends on time/lap.button (never distance); a target is no.target, a custom
                      power range in watts (1 <= low < high <= 2000) or a heart-rate range in bpm.
                      Format added 2026-11-28.
@@ -68,10 +70,11 @@ STEP_TYPE_IDS = {"warmup": 1, "cooldown": 2, "interval": 3, "recovery": 4, "rest
 
 # workoutTargetTypeKey -> workoutTargetTypeId, and the sports each target is allowed on. Only
 # targets this repo generates are listed: anything else fails until it is proven by a round trip.
-TARGET_TYPE_IDS = {"no.target": 1, "power.zone": 2, "heart.rate.zone": 4}
-TARGET_SPORTS = {"heart.rate.zone": {"running", "cycling"}, "power.zone": {"cycling"}}
+TARGET_TYPE_IDS = {"no.target": 1, "power.zone": 2, "heart.rate.zone": 4, "pace.zone": 6}
+TARGET_SPORTS = {"heart.rate.zone": {"running", "cycling"}, "power.zone": {"cycling"}, "pace.zone": {"running"}}
 HR_BPM = (60, 220)
 POWER_W = (1, 2000)
+PACE_MPS = (round(1000 / 900, 3), round(1000 / 120, 3))   # 15:00/km to 2:00/km
 
 
 def iter_steps(steps):
@@ -121,6 +124,12 @@ def target_error(step: dict, sport: str) -> str | None:
             return "power target by zone number is unproven; give a range in watts"
         if not (_num(lo) and _num(hi) and POWER_W[0] <= lo < hi <= POWER_W[1]):
             return f"power range {lo!r}-{hi!r} must be watts with {POWER_W[0]} <= low < high <= {POWER_W[1]}"
+    if key == "pace.zone":
+        if step.get("zoneNumber") is not None:
+            return "pace target by zone number is unproven; give a range in m/s"
+        if not (_num(lo) and _num(hi) and PACE_MPS[0] <= lo < hi <= PACE_MPS[1]):
+            return (f"pace range {lo!r}-{hi!r} must be m/s, slower first, with "
+                    f"{PACE_MPS[0]} <= low < high <= {PACE_MPS[1]}")
     return None
 
 
