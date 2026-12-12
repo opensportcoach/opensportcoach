@@ -2692,8 +2692,8 @@ def test_the_sync_signature_carries_a_run_target_and_spares_every_other_step():
 
 # --- run pace targets (2026-12-12) ----------------------------------------------
 # A run step's second kind of target: a pace range, written in seconds per km and sent as Connect's
-# "pace.zone" (id 6) in m/s with the slower pace first (garminconnect's PaceTarget). Encoded, and held
-# by the gate, but not yet proven by a round trip: workouts/FORMAT.md says its first use is a probe.
+# "pace.zone" (id 6) in m/s with the slower pace first (garminconnect's PaceTarget). Proven by a
+# round trip and the FIT file on 2026-12-12 (workouts/FORMAT.md, "Runs").
 
 def test_a_run_step_encodes_a_pace_range_in_metres_per_second_slower_first():
     import workout_dsl as d

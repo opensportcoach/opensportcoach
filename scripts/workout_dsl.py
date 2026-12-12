@@ -34,9 +34,9 @@ real watch before it was written here. Things the watch taught us, kept as rules
   * A ride step carries ONE target, a custom power range in watts or a heart-rate range in bpm: the
     watch alerts outside it. Never both, and never a zone number (the athlete's zones on Garmin are not
     the plan's). A run step likewise: a heart-rate range, or a PACE range given in seconds per km and
-    sent as m/s (Connect's "pace.zone", id 6, slower pace first). Pace is encoded but NOT YET PROVEN
-    by a round trip (workouts/FORMAT.md, "Runs"): its first use is a probe. Distance never ends a ride step: indoors the trainer's distance is Zwift's, and
-    outdoors the plan is time or the lap button.
+    sent as m/s (Connect's "pace.zone", id 6, slower pace first; proven 2026-12-12, workouts/FORMAT.md
+    "Runs"). Distance never ends a ride step: indoors the trainer's distance is Zwift's, and outdoors
+    the plan is time or the lap button.
 """
 from __future__ import annotations
 
