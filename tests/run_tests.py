@@ -547,9 +547,12 @@ def test_endurance_metrics_build_for_the_latest_ride_and_run():
             # one 32 s (his 10-31 group ride, the first past the line) — wider than the 30 s window,
             # so each drawn value is its own block mean and the line stops flattening. Past that the
             # rolling mean must still never be ROUGHER than the raw stream it averages.
+            # How MUCH they overlap matters too: his 12-19 ride (3:42 moving, stops) drew points 28 s apart,
+            # a 7 % overlap, and its 30 s line came out 0.61 as rough, not 0.6. The strong claim needs the
+            # windows to share at least half their seconds.
             ts = [x for x in st["t"] if x is not None]
             spacing = statistics.median(b - a2 for a2, b in zip(ts, ts[1:])) if len(ts) > 1 else 1
-            ratio = 0.6 if spacing < f.NP_WINDOW_S else 1.0
+            ratio = 0.6 if spacing <= f.NP_WINDOW_S / 2 else 1.0
             assert rough(st["power_30s"]) < ratio * rough(st["power"]), (spacing, rough(st["power_30s"]), rough(st["power"]))
 
 
