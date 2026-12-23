@@ -133,7 +133,10 @@ def lite(vs: dict) -> dict:
                         for p in cal.get("planned") or [] if ahead(p)],
             "done": [{**_pick(x, "date", "title"), "badge": _badge(x)} for x in cal.get("done") or [] if ahead(x)],
             "race_days": [{**_pick(x, "date", "window", "day", "of"), "race": _pick(x.get("race"), "name", "start")}
-                          for x in cal.get("race_days") or [] if ahead(x)]},
+                          for x in cal.get("race_days") or [] if ahead(x)],
+            # The days away (scripts/trips.py): the template is the week at home, so it stops at a trip.
+            "trip_days": [{**_pick(x, "date", "day", "of"), "where": (x.get("trip") or {}).get("where")}
+                          for x in cal.get("trip_days") or [] if ahead(x)]},
         "recovery": {
             "series": [_pick(x, "date", "hrv", "hrv_7d", "hrv_low", "hrv_high", "rhr", "rhr_7d", "sleep_h", "need_h")
                        for x in (rv.get("series") or [])[-30:]],
@@ -817,6 +820,7 @@ def zwift_line(w: dict) -> str:
 def agenda(L: dict) -> str:
     d0 = dt.date.fromisoformat(L["day"])
     rdays = {x["date"]: x for x in L["agenda"]["race_days"]}
+    away = {x["date"]: x for x in L["agenda"]["trip_days"]}
     bm = {}
     for b in L["program"]["benchmarks"]:
         if b.get("next") and not b.get("overdue"):
@@ -831,15 +835,18 @@ def agenda(L: dict) -> str:
             txt = f"Race day · {rd['race']['name']}{' · ' + rd['race']['start'] if rd['race'].get('start') else ''}" if rd["window"] == "race" \
                 else f"{word} {rd.get('day')}/{rd.get('of')} · {rd['race']['name']}"
             pill = f'<span class="win" style="color:{col};background:{bg}">{e(txt)}</span>'
+        trip = away.get(ds)
+        if trip:
+            pill += f'<span class="win" style="color:var(--c);background:var(--ct)">{e(trip["where"] or "Away")} · day {trip["day"]}/{trip["of"]}</span>'
         marks = "".join(f'<span class="bmk">{icon("flag", 11, 2.4)}{e(n)} due</span>' for n in bm.get(ds, []))
         dd = d0 + dt.timedelta(days=i)
         ents = agenda_entries(L, ds)
-        if not ents and i > 0 and not rd:
+        if not ents and i > 0 and not rd and not trip:
             tpl = L["program"]["template"].get(DOW[dd.weekday()].lower()) or []
             ents = "".join(f'<div class="en tpl"><span class="eni">{sport_icon(x["badge"].get("icon"), 17)}</span><div class="ent"><b>{e(x.get("title") or "")}</b>'
                            f'<span class="ens">{icon("plan", 11, 2.4)}Template · not planned yet{" · " + e(x["duration"]) if x.get("duration") else ""}</span></div></div>'
                            for x in tpl)
-        ents = ents or '<span class="rest">Rest</span>'
+        ents = ents or f'<span class="rest">{"Nothing planned" if trip else "Rest"}</span>'
         rows += (f'<li class="ad{" now" if i == 0 else ""}{" racew" if rd else ""}"><div class="adw"><span class="l">{"Today" if i == 0 else DOW[dd.weekday()]}</span>'
                  f'<b class="n">{dd.day}</b><span class="adm">{MON[dd.month - 1]}</span></div><div class="adb">{pill}{ents}{marks}</div></li>')
     done = ""

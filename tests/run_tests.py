@@ -3482,7 +3482,7 @@ def test_the_lite_page_is_read_only_and_carries_only_what_lite_lets_through():
                       "sync", "sync_unknown", "bumps", "starved", "agenda", "recovery", "program", "races"}, set(L)
     assert not any("id" in w for w in L["sync"]), "workout ids stay on the Mac"
     end = (dt.date.fromisoformat(L["day"]) + dt.timedelta(days=app_artifact.AHEAD - 1)).isoformat()
-    assert all(L["day"] <= x["date"] <= end for k in ("scheduled", "planned", "done", "race_days") for x in L["agenda"][k])
+    assert all(L["day"] <= x["date"] <= end for k in ("scheduled", "planned", "done", "race_days", "trip_days") for x in L["agenda"][k])
     trains = [[x.get("routine") or x.get("label") for x in d["exercises"]] for d in vs["program"]["days"]]
     assert [[x.get("routine") or x.get("label") for x in d["exercises"]] for d in L["program"]["days"]] == trains
     page = app_artifact.render(L, A.display, (A.config.get("app") or {}).get("accent"))
@@ -3492,6 +3492,30 @@ def test_the_lite_page_is_read_only_and_carries_only_what_lite_lets_through():
     rec = (L["daily"] or {}).get("recommendation")
     if rec and L["daily"]["date"] == L["day"] and not L["trained_today"]:
         assert f'>{html.escape(rec["verb"])}</span>' in page
+
+
+def test_the_lite_page_never_fills_a_trip_day_from_the_home_template():
+    """The template is the week at home, so the page used to offer gym days on the open days of a trip with
+    no gym. A trip day shows where they are and what is planned, nothing else; an open day at home still
+    shows the template. Synthetic: the demo views, one trip, a template on every day."""
+    import copy
+    import app_artifact
+    src = ROOT / "app" / "fixtures" / "demo" / "views"
+    vs = {k: json.loads((src / f"{k}.json").read_text()) for k in app_artifact.VIEWS}
+    d0 = dt.date.fromisoformat(vs["today"]["generated_at"][:10])
+    day = lambda n: (d0 + dt.timedelta(days=n)).isoformat()  # noqa: E731
+    vs["calendar"].update(scheduled=[], done=[], race_days=[], trip_days=[],
+                          planned=[{"date": day(2), "title": "Planned beach run", "badge": {"sport": "Run", "icon": "run", "kind": "run"}}])
+    vs["program"]["week"] = {"days": [{"dow": k, "sessions": [{"title": "TEMPLATE-GYM", "badge": {"sport": "Strength", "icon": "gym", "kind": "strength"}}]}
+                                      for k in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")]}
+    home = app_artifact.agenda(app_artifact.lite(copy.deepcopy(vs)))
+    assert home.count("TEMPLATE-GYM") == app_artifact.AHEAD - 2, "at home, every open day but today shows the template"
+    vs["calendar"]["trip_days"] = [{"date": day(n), "day": n, "of": 3, "travel": None, "home": None, "trip": {"id": "x", "where": "Lis<bon"}}
+                                   for n in (1, 2, 3)]
+    trip = app_artifact.agenda(app_artifact.lite(vs))
+    assert trip.count("TEMPLATE-GYM") == app_artifact.AHEAD - 4, "no template on a trip day"
+    assert trip.count("Nothing planned") == 2 and "Planned beach run" in trip
+    assert "Lis&lt;bon · day 1/3" in trip and "Lis<bon" not in trip
 
 
 def test_the_lite_page_builds_from_the_demo_fixtures():
