@@ -205,6 +205,8 @@ OpenSportCoach/
 │   ├── delete_workout.py · list_workouts.py · prune_data.py
 │   ├── formulas.py         ← every formula written once (e1RM, NP, TSS, decoupling…), with its defining sentence
 │   ├── endurance_metrics.py ← one ride or run, measured: streams, route, metrics (garmin or computed), zones, bests
+│   ├── session_score.py    ← THE execution score, for every session: finds what it is judged against (race, plan, or its own terms)
+│   ├── score_open.py       ← its rules for a session with no plan, and for a race (read by session_score.py)
 │   ├── session_review.py   ← one pool swim or circuit, against the workout it followed (as it was that day): measured and scored
 │   ├── sports.py           ← THE sport map (typeKey → group), set-bearing and circuit types, virtual/indoor
 │   ├── races.py            ← a race season's rules, once: kinds, windows (kind × priority), date checks due, marks

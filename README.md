@@ -86,12 +86,12 @@ result with its splits against last year's.
 <td width="50%"><img src="docs/images/race-result.jpg" alt="A race result with its splits against last year"></td>
 </tr></table>
 
-### Every session reviewed — and scored against the plan
+### Every session reviewed and scored, planned or not
 
 The gym against its prescription, set by set. Rides and runs against their intent — zones, intensity,
 pacing, decoupling. **Swims rep by rep. HYROX circuits station by station** — it even catches the lap
 button you pressed twice. Every session gets an **execution score**: how it went against what was
-planned, not how fit you are.
+planned, not how fit you are. A run nobody planned is scored on its own terms, and tagged "No plan".
 
 <table><tr>
 <td width="50%"><img src="docs/images/gym.jpg" alt="A gym session scored 100: sets, reps, load and rest against the plan"></td>

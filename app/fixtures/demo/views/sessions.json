@@ -21,11 +21,13 @@
    "calories": 675,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not a scored sport.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -52,7 +54,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -82,7 +86,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -103,11 +109,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -138,7 +146,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -168,7 +178,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -189,11 +201,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -224,7 +238,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -245,11 +261,13 @@
    "calories": 810,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not a scored sport.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -271,11 +289,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -306,7 +326,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -329,11 +351,13 @@
    "fuel_g_h": 53,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
-    "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "total": 78,
+    "band": "mostly",
+    "band_label": "Mostly",
+    "headline": "too hard for the day",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -364,7 +388,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -385,11 +411,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -420,7 +448,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -441,11 +471,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
-    "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "total": 50,
+    "band": "partly",
+    "band_label": "Partly",
+    "headline": "too hard for the day",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -476,7 +508,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -497,11 +531,13 @@
    "calories": 4120,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not a scored sport.",
+    "basis": "race",
+    "tag": "Race",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -532,7 +568,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -553,11 +591,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -588,7 +628,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -609,11 +651,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -644,7 +688,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -670,7 +716,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -691,12 +739,14 @@
    "calories": 980,
    "fuel_due": true,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
-    "provisional": false
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
+    "provisional": true
    }
   },
   {
@@ -726,7 +776,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -747,11 +799,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -782,7 +836,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -803,11 +859,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -838,7 +896,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -868,7 +928,9 @@
     "band_label": "Not scored",
     "headline": null,
     "excluded": "Annotated day (deload): planned deload week",
-    "provisional": false
+    "provisional": false,
+    "basis": null,
+    "tag": null
    }
   },
   {
@@ -889,11 +951,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -924,7 +988,9 @@
     "band_label": "Not scored",
     "headline": null,
     "excluded": "Annotated day (deload): planned deload week",
-    "provisional": false
+    "provisional": false,
+    "basis": null,
+    "tag": null
    }
   },
   {
@@ -945,11 +1011,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -980,7 +1048,9 @@
     "band_label": "Not scored",
     "headline": null,
     "excluded": "Annotated day (deload): planned deload week",
-    "provisional": false
+    "provisional": false,
+    "basis": null,
+    "tag": null
    }
   },
   {
@@ -1001,11 +1071,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1036,7 +1108,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1057,11 +1131,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1092,7 +1168,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1113,11 +1191,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
-    "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "total": 50,
+    "band": "partly",
+    "band_label": "Partly",
+    "headline": "too hard for the day",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1148,7 +1228,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1169,11 +1251,13 @@
    "calories": 1480,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "race",
+    "tag": "Race",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1204,7 +1288,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1225,11 +1311,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1260,7 +1348,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1281,11 +1371,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1316,7 +1408,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1337,11 +1431,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1372,7 +1468,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1393,11 +1491,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1428,7 +1528,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1449,11 +1551,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1484,7 +1588,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1514,7 +1620,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1535,11 +1643,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1570,7 +1680,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1591,11 +1703,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1626,7 +1740,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1647,11 +1763,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1682,7 +1800,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1703,11 +1823,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1738,7 +1860,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1759,11 +1883,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1794,7 +1920,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1824,7 +1952,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1845,11 +1975,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1880,7 +2012,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1901,11 +2035,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1936,7 +2072,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -1957,11 +2095,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -1992,7 +2132,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2013,11 +2155,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2048,7 +2192,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2069,11 +2215,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2104,7 +2252,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2134,7 +2284,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2155,11 +2307,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2190,7 +2344,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2211,11 +2367,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2246,7 +2404,9 @@
     "band_label": "Mostly",
     "headline": "sets missed",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2267,11 +2427,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2302,7 +2464,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2323,11 +2487,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2358,7 +2524,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2379,11 +2547,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2414,7 +2584,9 @@
     "band_label": "Mostly",
     "headline": "sets missed",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2444,7 +2616,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2465,11 +2639,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2500,7 +2676,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2521,11 +2699,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2556,7 +2736,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2577,11 +2759,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2612,7 +2796,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2633,11 +2819,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2668,7 +2856,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2689,11 +2879,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2724,7 +2916,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2754,7 +2948,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2775,11 +2971,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2810,7 +3008,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2831,11 +3031,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2866,7 +3068,9 @@
     "band_label": "Mostly",
     "headline": "sets missed",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2887,11 +3091,13 @@
    "calories": 980,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2922,7 +3128,9 @@
     "band_label": "Mostly",
     "headline": "exercise not started",
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2943,11 +3151,13 @@
    "calories": 340,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -2978,7 +3188,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -2999,11 +3211,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   }
@@ -3023,7 +3237,7 @@
   },
   "score": {
    "source": "computed",
-   "definition": "How the session went against what was planned for it that day, 0–100. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of the session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most."
+   "definition": "How the session went against what was planned for it that day, 0–100; with no plan to compare with, how it went on its own terms, and the card says so. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of a planned session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most. Without a plan, and for a race, the same steps read Well executed · Mostly · Partly · Poorly executed."
   }
  }
 }
