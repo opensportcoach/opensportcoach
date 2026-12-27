@@ -8,9 +8,10 @@ shared steps there. This file is what a swim adds.
 1. `.venv/bin/python scripts/session_review.py <activity_id>` (add `--json` for the paths). It finds
    the workout the swim followed (the watch's recorded workout id, then the name) **as it was that
    day** (git history of its JSON), and aligns the reps to the planned swims by distance. **No workout
-   matched → it is measured, not judged: say so.**
+   matched → it is scored on its own terms ("No plan"), never against a workout: say so.**
 2. Score it: `.venv/bin/python scripts/session_review.py <activity_id> --score` (also what
-   `session_score.py` returns). Weights and bands: `formulas.py` → `SCORE_WEIGHTS["swim"]`.
+   `session_score.py` returns). Weights and bands: `formulas.py` → `SCORE_WEIGHTS["swim"]`,
+   or `["open_swim"]` with no plan.
 
 Evidence paths: `metrics.<key>` and `intervals.<n>.<secs | pace_100 | swolf | hr | metres>`, where
 `n` is the rep.

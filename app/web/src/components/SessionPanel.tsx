@@ -115,7 +115,7 @@ function scoreKpi(w: any, defs: Defs): Kpi[] {
   const sc = w.score;
   if (!sc || sc.excluded) return [];
   const b = bandOf(sc);
-  return [{ l: 'Score', v: sc.total != null ? String(sc.total) : '—', sub: `${b.word}${sc.headline ? ` · ${sc.headline}` : ''}`, col: b.c, tip: badgeTip(sc, defs) }];
+  return [{ l: 'Score', v: sc.total != null ? String(sc.total) : '—', sub: `${b.word}${sc.tag ? ` · ${sc.tag}` : ''}${sc.headline ? ` · ${sc.headline}` : ''}`, col: b.c, tip: badgeTip(sc, defs) }];
 }
 
 function Kpis({ items }: { items: Kpi[] }) {
@@ -684,7 +684,7 @@ function DoneCardio({ w, head, same, actions, stamp, review }: { w: any; head: H
   const sc = w.score && !w.score.excluded ? w.score : null;
   if (sc) {
     const b = bandOf(sc);
-    const intent = sc.intent ? `${sc.intent[0].toUpperCase()}${sc.intent.slice(1)}` : 'The plan';
+    const intent = sc.intent ? `${sc.intent[0].toUpperCase()}${sc.intent.slice(1)}` : sc.tag ?? 'The plan';
     check = { plan: `${intent} →`, r: [`${b.word}${sc.total != null ? ` · ${sc.total}` : ''}`, b.c, b.bg, sc.band === 'as_planned' ? IC.check : IC.warn],
       sub: p?.execution?.summary ?? sc.summary, tip: badgeTip(sc, defs) };
   }

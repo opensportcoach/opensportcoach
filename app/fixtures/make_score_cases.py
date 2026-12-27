@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic score cases for the web component tests (app/web/src/test/score.test.tsx), every one
 scripts/session_score.py's own output: a Mostly gym day with an exercise not started, an interval ride, an
-Unclear ride and a provisional one. Synthetic sessions only, no athlete's data.
+Unclear ride, a provisional one and a run with no plan. Synthetic sessions only, no athlete's data.
 
     .venv/bin/python app/fixtures/make_score_cases.py      # writes app/fixtures/score/cases.json
 """
@@ -9,6 +9,7 @@ import json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
+import score_open as so
 import session_score as sc
 import formulas as f
 
@@ -47,8 +48,14 @@ vo2 = ride({"intent": "vo2", "duration_min": 45, "work": [{"reps": 5, "secs": 18
 unclear = ride({"duration_min": 60}, {"vi": {"value": 1.02}}, [150.0] * 3600, 3600, i=3, title="Synthetic ride, no intent")
 pending = ride({"intent": "endurance", "duration_min": 120}, {"vi": {"value": 1.03}}, [160.0] * 6900, 6900,
                fuel_plan={"total_g": 100}, i=4, title="Synthetic long ride, fuel not logged")
+# A run nobody planned: hard, on a morning of 50 recovery, and it faded.
+got = {"day_fit": so.day_fit(2, 50, None, "24 min in zone 4 and up"), "fade": so.halves([3.2] * 1200 + [3.0] * 1200, None, "run")}
+unplanned = head(5, "2026-10-12", "Synthetic run, no plan", "run") | sc.assemble(
+    "open_endurance", {k: x for k, (x, _) in got.items()}, 1.0, None, None, None, {k: d for k, (_, d) in got.items()},
+    basis="open", lead="No plan to compare with, so it's scored on its own terms.")
 out = {"_why": "Synthetic sessions scored by scripts/session_score.py, for the web component tests. Regenerate with the "
-               "engine; never edit by hand.", "gym_mostly": gym, "ride_vo2": vo2, "ride_unclear": unclear, "ride_provisional": pending}
+               "engine; never edit by hand.", "gym_mostly": gym, "ride_vo2": vo2, "ride_unclear": unclear, "ride_provisional": pending,
+       "run_unplanned": unplanned}
 (ROOT / "app/fixtures/score/cases.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
 for k, v in out.items():
     if k.startswith("_"): continue

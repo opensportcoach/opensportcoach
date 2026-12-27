@@ -4493,7 +4493,212 @@ def test_a_gym_sessions_page_carries_its_core_block_as_planned():
     block = bw.LEAD[row["day"]]["block"]
     assert [(e["category"], e["name"]) for e in planned[:len(block)]] == [(e[2], e[3]) for e in block], "the core block opens the plan"
     assert all(e["phase"] == "core" for e in planned[:len(block)])
-    assert not any(n in why for why in __import__("session_score").NOT_SCORED_GROUPS.values() for n in (".md", "Phase")), "no file names on the page"
+
+
+def test_how_hard_a_session_was_is_read_from_what_it_recorded():
+    """formulas.effort_level: 15 minutes or 20 % in zone 4 and up is hard; 30 % in zone 3 and up is moderate;
+    the hardest reading wins; a long easy run is a moderate day; lifting is counted in sets, never heart rate;
+    and with nothing recorded there is no answer, never "easy"."""
+    import formulas as f
+    e = f.effort_level
+    assert e(z3_s=0, z4_s=0, seconds=3600) == 0 and e(z3_s=1100, z4_s=0, seconds=3600) == 1
+    assert e(z3_s=900, z4_s=900, seconds=7200) == 2 and e(z3_s=300, z4_s=300, seconds=1500) == 2
+    assert e(z3_s=0, z4_s=0, seconds=3600, if_=0.9) == 2 and e(if_=0.7) == 0
+    assert e(z3_s=0, z4_s=0, seconds=95 * 60, sport="run") == 1 and e(z3_s=0, z4_s=0, seconds=95 * 60, sport="bike") == 0
+    assert [e(sets=n) for n in (6, 12, 24)] == [0, 1, 2]
+    assert e(avg_hr=165, threshold_hr=170) == 2 and e(avg_hr=165) is None and e() is None
+
+
+def test_an_efforts_fit_to_the_day_costs_only_when_it_is_too_hard():
+    """score_open.day_fit: easy suits any day; hard is full from a recovery of 67 and nothing at 34; the
+    stricter of recovery and the race window binds; and with neither, a hard session is not judged."""
+    import score_open as so
+    x = lambda lv, rec, win=None: so.day_fit(lv, rec, win, "x")[0]  # noqa: E731
+    assert x(0, 10) == 1.0 and x(0, None) == 1.0 and x(1, 34) == 1.0 and x(1, 17) == 0.5
+    assert x(2, 67) == 1.0 and x(2, 34) == 0.0 and 0.4 < x(2, 50) < 0.6
+    assert x(2, 90, (0, "an easy day before Test")) == 0.0 and x(1, 90, (0, "an easy day before Test")) == 0.5
+    assert x(2, 40, (2, "a taper day before Test")) < 0.2, "the stricter one binds"
+    assert x(2, None) is None and x(None, 80) is None
+    d = so.day_fit(2, 90, (0, "an easy day before Test"), "24 min in zone 4 and up")[1]
+    assert d["planned_text"] == "an easy day before Test" and "24 min" in d["done_text"], d
+
+
+def test_a_race_window_says_what_an_unplanned_session_may_hold():
+    """score_open.allowed_on, from races.py's own windows: nothing hard on an easy day (a lighter gym day is
+    fine), effort allowed in a taper, race day judges nothing, and no race means no window."""
+    import score_open as so
+    r = [{"id": "h", "name": "Test Half", "kind": "half_marathon", "priority": "B", "date": "2026-03-15"}]
+    got = lambda d, gym=False: (so.allowed_on(d, gym, r) or (None,))[0]  # noqa: E731
+    assert got("2026-03-13") == 0 and got("2026-03-13", True) == 1
+    assert got("2026-03-15") is None and got("2026-03-16") == 0 and got("2026-03-16", True) == 0 and got("2026-03-17", True) == 1
+    assert got("2026-02-01") is None and so.allowed_on("2026-03-13", False, []) is None
+
+
+def test_only_a_fade_costs_an_unplanned_run_or_ride():
+    """The second half against the first: 9 % slower on foot is half; faster costs nothing (nobody said it
+    should be even); a ride is read on power, never on speed; under ten minutes says nothing."""
+    import score_open as so
+    x, d = so.halves([3.0] * 900 + [3.0 / 1.09] * 900, None, "run")
+    assert abs(x - 0.5) < 0.01 and "9.0 % slower" in d["done_text"], (x, d)
+    assert so.halves([3.0] * 900 + [3.6] * 900, None, "run")[0] == 1.0
+    assert abs(so.halves(None, [200.0] * 900 + [170.0] * 900, "bike")[0] - 0.5) < 1e-6
+    assert so.halves([8.0] * 3600, None, "bike")[0] is None and so.halves([3.0] * 300, None, "run")[0] is None
+
+
+def test_an_unplanned_gym_session_is_judged_on_its_own_sets():
+    """Reps are compared at one load only (a back-off set is not a miss), rests against the exercise's own
+    median, and a single set of everything gives neither."""
+    import score_open as so
+    r = so.lifts(_with_rests([_set(*_LIFT, 50, 10), _set(*_LIFT, 50, 9), _set(*_LIFT, 50, 8), _set(*_LIFT, 30, 6)]))
+    assert abs(r["held"][0] - 0.85) < 1e-9 and "3 reps lost" in r["held"][1]["miss"] and r["sets"] == 4, r
+    assert r["rest_even"][0] == 1.0
+    raw = [x for secs in (60, 60, 200, 60) for x in (_set(*_LIFT, 50, 10), _rest(secs))] + [_set(*_LIFT, 50, 10)]
+    assert so.lifts(raw)["rest_even"][0] == 0.75
+    one = so.lifts(_with_rests([_set(*_LIFT, 50, 10)]))
+    assert one["held"][0] is None and one["rest_even"][0] is None
+
+
+def test_one_planned_session_belongs_to_one_activity():
+    """Until 2026-12-27 every ride of a day was scored on the day's first planned ride: a 20-minute commute
+    read as a two-hour ride cut short. Each plan goes to one activity, the closest by duration; and tennis
+    never takes a walk's plan, though both are "other"."""
+    import session_score as sc
+    act = lambda i, mins, tk="road_biking", **k: {"activityId": i, "movingDuration": mins * 60, "activityType": {"typeKey": tk}, **k}  # noqa: E731
+    long, short = {"sport": "road_biking", "duration_min": 120}, {"sport": "road_biking", "duration_min": 30}
+    assert sc.match_plan([long], [act(1, 20), act(2, 115)]) == {2: long}
+    assert sc.match_plan([long, short], [act(1, 28), act(2, 115), act(3, 60)]) == {2: long, 1: short}
+    assert sc.match_plan([{"sport": "running"}], [act(1, 10, "running"), act(2, 50, "running")]) == {2: {"sport": "running"}}
+    zwift = {"sport": "virtual_ride", "duration_min": 60}
+    assert sc.match_plan([zwift], [act(1, 60), act(2, 50, "virtual_ride")]) == {2: zwift}
+    assert sc.sport_key("tennis") == sc.sport_key("tennis_v2") != sc.sport_key("walking")
+    assert sc.sport_key("hiit") == sc.sport_key("indoor_cardio") == "circuit"
+
+
+def test_a_pace_or_power_workout_is_scored_step_by_step():
+    """A pace run said it "sets no heart-rate target to score against". Each targeted step is read on its own
+    lap; a step stopped before is a miss; laps that are not the steps score nothing, never a shifted guess."""
+    import session_score as sc
+    import workout_dsl as d
+    w = d.run_workout("Run · Pace", None, [d.Run(kind="warmup", seconds=600), d.Repeat(3, [
+        d.Run(kind="interval", metres=1000, pace=(290, 300)), d.Run(kind="recovery", seconds=60)]), d.Run(kind="cooldown", seconds=300)])
+    plan = sc.watch_target(w)
+    steps = plan["steps"]
+    assert [x["kind"] for x in steps] == [None, "pace", None, "pace", None, "pace", None, None], steps
+    lap = lambda m, s: {"distance": m, "duration": s}  # noqa: E731
+    laps = [lap(1500, 600), lap(1000, 295), lap(100, 60), lap(1000, 298), lap(100, 60), lap(1000, 330), lap(100, 60), lap(700, 300)]
+    x, det = sc.step_scores(steps, laps)
+    assert det["steps"] == 3 and det["in_range"] == 2 and 0.6 < x < 0.75, (x, det)
+    assert sc.step_scores(steps, laps[:4])[1]["in_range"] == 2 and sc.step_scores(steps, laps[:4])[0] < 0.7, "the third never ran"
+    assert sc.step_scores(steps, [lap(1000, 300)] * 8)[0] is None, "auto laps are not the steps"
+    r = sc.endurance_parts(plan, {}, p1=None, speed1=[3.0] * 1800, hr_zones=[], ftp=None, moving_s=2000, fuel_plan=None,
+                           fuel_taken=None, grp="run", laps=laps)
+    assert "intent" in r["scores"] and "pacing" not in r["scores"] | r["dropped"], r
+    assert "outside their pace range" in r["detail"]["intent"]["miss"], r["detail"]["intent"]
+
+
+def test_a_score_without_a_plan_never_reads_as_a_plan_followed():
+    """The number is the same scale, so the words must differ: its own band labels, a tag, and a summary that
+    says there was no plan."""
+    import formulas as f
+    import session_score as sc
+    out = sc.assemble("open_other", {"day_fit": 1.0}, 1.0, None, detail={"day_fit": {"good": "the effort suited the day"}},
+                      basis="open", lead="No plan to compare with, so it's scored on its own terms.")
+    assert (out["total"], out["band"], out["band_label"], out["tag"]) == (100, "as_planned", "Well executed", "No plan"), out
+    assert out["summary"].endswith("The effort suited the day.") and "agreed" not in out["summary"], out["summary"]
+    assert sc.assemble("strength", {"sets": 1.0}, 1.0, "x")["tag"] is None
+    assert set(f.OPEN_BAND_LABELS) == {k for _, k, _ in f.SCORE_BANDS} and "As planned" not in f.OPEN_BAND_LABELS.values()
+    for kind, weights in f.SCORE_WEIGHTS.items():
+        assert all(k in f.SCORE_DEFINITIONS and k in f.SCORE_LABELS and k in f.SCORE_MEASURE for k in weights), kind
+
+
+_EVERY_SESSION_PROBE = r'''
+import json, sys
+sys.path.insert(0, "scripts")
+import score_open, session_score as sc
+assert sc.score(11)["total"] is not None, "an easy run needs no recovery data"
+assert sc.score(12)["excluded"] and "no recovery score" in sc.score(12)["excluded"], sc.score(12)
+score_open.recovery_of = lambda d: {"2026-03-03": 45, "2026-03-04": 90}.get(d)
+got = {r["id"]: r for r in sc.scored_between("2026-03-01")}
+b = {i: r["basis"] for i, r in got.items()}
+assert b == {11: "open", 12: "open", 13: "open", 14: "plan", 15: "open", 16: "race", 17: "open", 18: "plan", 19: "untargeted",
+             20: "open", 21: "open", 22: "open", 23: None, 24: "untargeted", 25: "untargeted"}, b
+assert all(r["total"] is not None for i, r in got.items() if i != 23), {i: (r["total"], r["excluded"]) for i, r in got.items()}
+assert got[23]["excluded"].startswith("Too little was recorded"), got[23]
+assert got[12]["total"] == 33 and got[12]["headline"] == "too hard for the day", got[12]
+parts = lambda i: {p["key"]: p["score"] for p in got[i]["parts"]}
+assert set(parts(11)) == {"day_fit", "fade"} and set(parts(13)) == {"day_fit", "open_swim_pacing"}
+assert got[14]["against"].endswith("Easy hour") and got[15]["against"] is None, "one plan, one run"
+assert 0.6 < parts(16)["target"] < 0.8 and "day_fit" not in parts(16) and got[16]["tag"] == "Race", got[16]
+assert "day_fit" in parts(17) and parts(17)["open_swim_pacing"] < 1
+assert parts(18)["intent"] == 1.0 and got[18]["against"] == "watch · Run · Pace", got[18]
+assert "replaced" in got[19]["summary"] and got[19]["tag"] == "No targets"
+assert parts(20)["held"] < 1 and set(parts(21)) == set(parts(22)) == {"day_fit"}
+assert set(parts(24)) == {"day_fit", "duration"} and parts(24)["duration"] == 0.0 and "Club night" in got[24]["against"], got[24]
+assert "day_fit" not in parts(25) and "duration" in parts(25), "the plan named the effort: the day is not held against it"
+import app_data
+rows = {s["id"]: s["score"] for s in app_data.run_view("sessions")["sessions"]}
+assert rows[11]["tag"] == "No plan" and rows[11]["band_label"] == "Well executed", rows[11]
+page = app_data.run_view("workout", "11")
+assert page["defs"]["score_day_fit"] and page["score"]["total"] == got[11]["total"]
+print("every session ok")
+'''
+
+
+def test_every_session_is_scored_planned_or_not():
+    """The owner's rule, 2026-12-27: all sessions are scored, not only the ones that are scheduled. A synthetic
+    athlete with one of each — unplanned run, tennis, pool, open water, circuit, walk and gym day; a race; a
+    pace workout; a replaced one; two runs on one plan; plans with no targets — goes through the real entry
+    point. Only a session that recorded nothing is left without a number, and it says why."""
+    if os.environ.get("OSC_SCAFFOLD_CHECK"):
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "athletes").mkdir()
+        base = _env(OSC_ATHLETES_ROOT=str(t / "athletes"), OSC_DATA_ROOT=str(t / "data"))
+        assert _py(["scripts/new_athlete.py", "rio", "--sources", "garmin"], base).returncode == 0
+        root, cache = t / "athletes" / "rio", t / "data" / "rio"
+        cache.mkdir(parents=True, exist_ok=True)
+        import sync_workouts as sw
+        import workout_dsl as d
+        w = d.run_workout("Run · Pace", None, [d.Run(kind="warmup", seconds=600), d.Run(kind="interval", metres=2000, pace=(290, 300)),
+                                               d.Run(kind="cooldown", seconds=300)])
+        (root / "workouts" / "run_pace.json").write_text(json.dumps(w))
+        (root / "workouts" / "WORKOUT_IDS.json").write_text(json.dumps(
+            {"workouts": {"Run · Pace": 700}, "history": {"Run · Pace": [600]}, "hashes": {"Run · Pace": sw.content_hash(w)}}))
+        (root / "plan.json").write_text(json.dumps({"sessions": [
+            {"date": "2026-03-05", "title": "Easy hour", "sport": "running", "intent": "endurance", "duration_min": 60},
+            {"date": "2026-03-12", "title": "Club night", "sport": "tennis", "duration_min": 60},
+            {"date": "2026-03-13", "title": "Threshold run", "sport": "running", "intent": "threshold", "duration_min": 40}]}))
+        (root / "races.json").write_text(json.dumps({"races": [
+            {"id": "h", "name": "Test Half", "kind": "half_marathon", "priority": "B", "date": "2026-04-19", "entry": "done",
+             "target": {"under": "1:50:00"}, "result": None}]}))
+        easy, hard = {"hrTimeInZone_1": 600, "hrTimeInZone_2": 2900}, {"hrTimeInZone_3": 900, "hrTimeInZone_4": 1800}
+        act = lambda i, day, tk, mins, z, **k: {"activityId": i, "activityName": "Session", "startTimeLocal": f"2026-{day} 1{i % 10}:00:00",  # noqa: E731
+                                                "activityType": {"typeKey": tk}, "duration": mins * 60, "movingDuration": mins * 60, **z, **k}
+        acts = [act(11, "03-02", "running", 60, easy), act(12, "03-03", "tennis_v2", 75, hard),
+                act(13, "03-04", "lap_swimming", 30, easy, distance=1000.0), act(14, "03-05", "running", 58, easy),
+                act(15, "03-05", "running", 15, easy), act(16, "04-19", "running", 115, hard),
+                act(17, "03-06", "open_water_swimming", 30, easy), act(18, "03-07", "running", 25, easy, workoutId=700),
+                act(19, "03-08", "running", 30, easy, workoutId=600), act(20, "03-09", "strength_training", 40, easy),
+                act(21, "03-10", "indoor_cardio", 40, easy), act(22, "03-10", "walking", 40, easy),
+                act(23, "03-11", "yoga", 40, {}), act(24, "03-12", "tennis_v2", 20, easy), act(25, "03-13", "running", 40, hard)]
+        (cache / "activities_all.json").write_text(json.dumps(acts))
+        dump = lambda name, x: (cache / name).write_text(json.dumps(x))  # noqa: E731
+        stream = lambda v: {"metricDescriptors": [{"metricsIndex": 0, "key": "directTimestamp"}, {"metricsIndex": 1, "key": "directSpeed"}],  # noqa: E731
+                            "activityDetailMetrics": [{"metrics": [1_770_000_000_000 + i * 10000, x]} for i, x in enumerate(v)]}
+        for i, n in ((11, 360), (14, 348), (15, 90), (16, 690), (19, 180), (25, 240)):
+            dump(f"activity_{i}_details.json", stream([3.0] * n))
+        dump("activity_17_details.json", stream([1.0] * 90 + [0.92] * 90))
+        dump("activity_14_hrzones.json", [{"zoneNumber": 1, "zoneLowBoundary": 98, "secsInZone": 300},
+                                          {"zoneNumber": 2, "zoneLowBoundary": 118, "secsInZone": 3100}])
+        lap = lambda m, s: {"distance": m, "duration": s, "movingDuration": s}  # noqa: E731
+        dump("activity_13_splits.json", {"lapDTOs": [lap(200, 220), lap(100, 100), lap(100, 101), lap(100, 100)]})
+        dump("activity_18_splits.json", {"lapDTOs": [lap(1500, 600), lap(2000, 590), lap(700, 300)]})
+        dump("activity_20_sets.json", {"exerciseSets": _with_rests([
+            _set("SQUAT", "GOBLET_SQUAT", 20, r) for r in (12, 12, 10)] + [_set("ROW", "DUMBBELL_ROW", 20, r) for r in (10, 10, 10)])})
+        r = _py(["-c", _EVERY_SESSION_PROBE], {**base, "OSC_ATHLETE": "rio"})
+        assert r.returncode == 0 and "every session ok" in r.stdout, r.stdout + r.stderr[-3000:]
 
 
 def test_score_bands():

@@ -1,8 +1,8 @@
 /** The execution score in the app (docs/DESIGN.md (fuelling and score) §5–6; boards Score-Badge, Score-Card, Score-States).
  * Every number and sentence is scripts/session_score.py's: the demo fixtures carry the engine's output for
- * Rocky's sessions (a gym day done as planned, rides with nothing planned, a swim and sports it has no rule
- * for), and app/fixtures/score/cases.json the engine's output for synthetic sessions — a Mostly gym day
- * with an exercise not started, an interval ride, an Unclear ride, a provisional one. The page adds up
+ * Rocky's sessions (a gym day done as planned, rides and tennis with nothing planned, two races), and
+ * app/fixtures/score/cases.json the engine's output for synthetic sessions — a Mostly gym day with an
+ * exercise not started, an interval ride, an Unclear ride, a provisional one, a run with no plan. The page adds up
  * nothing and phrases nothing. */
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,9 +18,12 @@ const CASES = import.meta.glob('../../../fixtures/score/cases.json', { eager: tr
 const cases = structuredClone(Object.values(CASES)[0]);
 const gymId = demo.index.views.workout.map((e: any) => e.arg).find((a: string) => demo.view('workout', a).group === 'strength');
 const gym = demo.view('workout', gymId);
-// A sport the score has no rule for (tennis): swims and circuits are scored against their workout now
-// (scripts/session_review.py), so the excluded example is the one sport with no rule at all.
-const unscored = demo.view('workout', demo.index.views.workout.map((e: any) => e.arg).find((a: string) => demo.view('workout', a).kind === 'sport'));
+// What the engine sends for a session that recorded nothing to judge (session_score.excluded).
+const why = 'Too little was recorded to score it: no heart rate, power or sets recorded to say how hard it was.';
+const empty = { basis: null, tag: null, total: null, band: null, band_label: 'Not scored', parts: [], coverage: 0, excluded: why, against: null,
+  summary: why, headline: null, foot: '', capped: null, provisional: false, flags: [] };
+// Tennis, with nothing planned: scored on its own terms (scripts/score_open.py), as every session is.
+const tennisDay = demo.view('workout', demo.index.views.workout.map((e: any) => e.arg).find((a: string) => demo.view('workout', a).kind === 'sport'));
 
 describe('The score card', () => {
   it('a Mostly gym day: the number with its band, the sentence, a row per part and the set rows that cost points', () => {
@@ -69,11 +72,24 @@ describe('The score card', () => {
     expect(within(fuel).getByText('waiting')).toBeTruthy();
   });
 
-  it('a session with nothing to score against says why — not scored, never zero', () => {
-    show(<ScoreCard s={unscored.score} />, store());
+  it('a session that recorded nothing to judge says why — not scored, never zero', () => {
+    show(<ScoreCard s={empty} />, store());
     expect(screen.getByLabelText('Score —, Not scored')).toBeTruthy();
-    expect(screen.getByText(unscored.score.excluded)).toBeTruthy();
+    expect(screen.getByText(why)).toBeTruthy();
     expect(screen.queryAllByRole('row')).toHaveLength(0);
+  });
+
+  it('a run with no plan: its number, tagged, in its own words — never “As planned”', () => {
+    const s = cases.run_unplanned;
+    show(<ScoreCard s={s} />, store());
+    const card = screen.getByRole('region', { name: 'Execution score' });
+    expect(s.total).toBeGreaterThan(0);
+    expect(within(card).getByLabelText(`Score ${s.total}, ${s.band_label}, No plan`)).toBeTruthy();
+    expect(within(card).getByText('No plan')).toBeTruthy();
+    expect(within(card).getByText(s.summary)).toBeTruthy();
+    expect(within(card).getByRole('columnheader', { name: 'Judged against → done' })).toBeTruthy();
+    expect(within(card).getAllByRole('row')).toHaveLength(s.parts.length + 1);
+    expect(card.textContent).not.toContain('planned');
   });
 });
 
@@ -88,14 +104,16 @@ describe('The score on the screens', () => {
     expect(badge.getAttribute('data-tip')).toContain('Source: Computed by OpenSportCoach');
   });
 
-  it('a session it has no rule for still gets the card, saying why', async () => {
-    serveViews({ [`workout|${unscored.id}`]: unscored });
-    show(<Workout />, store(), `/workouts/${unscored.id}`, '/workouts/:id');
+  it('tennis nobody planned gets the card, its number tagged “No plan”', async () => {
+    const s = tennisDay.score;
+    serveViews({ [`workout|${tennisDay.id}`]: tennisDay });
+    show(<Workout />, store(), `/workouts/${tennisDay.id}`, '/workouts/:id');
     const card = await screen.findByRole('region', { name: 'Execution score' });
-    expect(within(card).getByText(unscored.score.excluded)).toBeTruthy();
+    expect(within(card).getByLabelText(`Score ${s.total}, Well executed, No plan`)).toBeTruthy();
+    expect(within(card).getByText(s.summary)).toBeTruthy();
   });
 
-  it('Workouts: every gym session, ride and run carries the small badge; tennis and swims don’t', async () => {
+  it('Workouts: every session carries the small badge, and one with no plan says so', async () => {
     atFixtureDay(demo.index.generated_on);
     const v = demo.view('sessions');
     serveViews({ sessions: v });
@@ -103,12 +121,9 @@ describe('The score on the screens', () => {
     const list = await screen.findByRole('region', { name: 'Workout list' });
     const row = within(list).getAllByRole('link').find((l) => l.getAttribute('href') === `/workouts/${gym.id}`)!;
     expect(within(row).getByLabelText('Score 100, As planned')).toBeTruthy();
-    // A sport the score has no rule for carries no badge at all — not a row of dashes.
-    const tennis = v.sessions.find((s: any) => s.kind === 'sport' && s.date >= isoDaysAgo(42, demo.index.generated_on));
-    if (tennis) {
-      const t = within(list).getAllByRole('link').find((l) => l.getAttribute('href') === `/workouts/${tennis.id}`)!;
-      expect(within(t).queryByLabelText(/^Score /)).toBeNull();
-    }
+    const tennis = v.sessions.find((x: any) => x.kind === 'sport' && x.date >= isoDaysAgo(42, demo.index.generated_on));
+    const t = within(list).getAllByRole('link').find((l) => l.getAttribute('href') === `/workouts/${tennis.id}`)!;
+    expect(within(t).getByLabelText(`Score ${tennis.score.total}, Well executed, No plan`)).toBeTruthy();
   });
 
   it('the small and medium badges never show a number without its band word', () => {

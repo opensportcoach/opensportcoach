@@ -30,7 +30,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -56,7 +58,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -86,7 +90,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -107,11 +113,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -142,7 +150,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -172,7 +182,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -197,7 +209,9 @@
     "band": null,
     "band_label": "Not scored",
     "headline": null,
-    "excluded": "Not reviewed against a plan: it was not started from a structured workout.",
+    "basis": null,
+    "tag": null,
+    "excluded": "Too little was recorded to score it: no repeated swims of one distance to compare; no heart rate, power or sets recorded to say how hard it was.",
     "provisional": false
    }
   },
@@ -228,7 +242,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -254,7 +270,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   },
   {
@@ -275,11 +293,13 @@
    "calories": 380,
    "fuel_due": false,
    "score": {
-    "total": null,
-    "band": null,
-    "band_label": "Not scored",
+    "total": 100,
+    "band": "as_planned",
+    "band_label": "Well executed",
     "headline": null,
-    "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+    "basis": "open",
+    "tag": "No plan",
+    "excluded": null,
     "provisional": false
    }
   },
@@ -310,7 +330,9 @@
     "band_label": "As planned",
     "headline": null,
     "excluded": null,
-    "provisional": false
+    "provisional": false,
+    "basis": "plan",
+    "tag": null
    }
   }
  ],
@@ -329,7 +351,7 @@
   },
   "score": {
    "source": "computed",
-   "definition": "How the session went against what was planned for it that day, 0–100. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of the session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most."
+   "definition": "How the session went against what was planned for it that day, 0–100; with no plan to compare with, how it went on its own terms, and the card says so. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of a planned session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most. Without a plan, and for a race, the same steps read Well executed · Mostly · Partly · Poorly executed."
   }
  }
 }

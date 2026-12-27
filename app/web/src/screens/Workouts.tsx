@@ -126,8 +126,8 @@ export default function Workouts() {
                       <span className="l" style={{ fontSize: 10, color: col }}>{s.sport}</span>
                     </span>
                   </span>
-                  {/* The score (docs/DESIGN.md (fuelling and score) §6.3): every gym session, ride and run, a dash with its reason when not scored. */}
-                  {s.score && ['strength', 'bike', 'run'].includes(s.group) && <span style={{ alignSelf: 'flex-start' }}><ScoreBadge s={s.score} size="sm" defs={data.defs} /></span>}
+                  {/* The score (docs/DESIGN.md (fuelling and score) §6.3): every session, on its plan or its own terms; a dash with its reason when too little was recorded. */}
+                  {s.score && <span style={{ alignSelf: 'flex-start' }}><ScoreBadge s={s.score} size="sm" defs={data.defs} /></span>}
                   {s.group === 'strength' && s.has_sets === false && <span className="chip" style={{ alignSelf: 'flex-start', background: 'var(--yt)', color: 'var(--y)', fontSize: 11, padding: '2px 6px' }}><Icon d={IC.warn} size={10} sw={3} />No set data yet</span>}
                   {s.fuel_g != null
                     ? <span className="chip" data-tip={`${s.fuel_g} g of carbohydrate taken${s.fuel_g_h != null ? `, ${s.fuel_g_h} g an hour` : ''}.\nSource: You.`} style={{ alignSelf: 'flex-start', background: 'var(--ot)', color: 'var(--o)', fontSize: 11, padding: '2px 6px' }}><Icon d={FUEL_ICON} size={10} sw={2.6} />Fuel {s.fuel_g_h != null ? `${s.fuel_g_h} g/h` : `${s.fuel_g} g`}</span>

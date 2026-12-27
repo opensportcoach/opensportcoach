@@ -9,7 +9,7 @@ structured workout it followed — measured, and scored.
 WHICH WORKOUT IT FOLLOWED. A session started from a workout on the watch carries that workout's id
 (`workoutId`). It is matched to the athlete's own generated workout through WORKOUT_IDS.json (the id
 Garmin gave the upload, and every id it had before a re-upload), then by name. A session that followed
-nothing of ours is still measured; it just has nothing to be scored against, and says so.
+nothing of ours is still measured, and session_score.py scores it on its own terms.
 
 SWIMS. Every lap with distance is a rep (a structured swim laps each step itself; a lap-button rest is
 a lap with none). The reps are matched to the planned swims in order, by distance — a longest common
@@ -348,13 +348,14 @@ def analysis_for(aid: int) -> dict:
 
 
 # --- the score ---------------------------------------------------------------------------------------------
-def score(a: dict) -> dict:
-    """session_score's shape (session_score.assemble), for a swim or a circuit."""
+def score(a: dict) -> dict | None:
+    """session_score's shape (session_score.assemble), for a swim or a circuit that followed one of the
+    athlete's workouts. None when it followed none: session_score then scores it on its own terms."""
     import session_score as ss
     k = kind_of((a.get("activityType") or {}).get("typeKey"))
     an = analyse_swim(a) if k == "swim" else analyse_circuit(a)
     if an["planned"] is None:
-        return ss.excluded(an.get("planned_note") or "Nothing was planned.")
+        return None
     p, scores, detail, dropped = an["planned"], {}, {}, {}
     # What the athlete reads: the workout's own name and how it was found — no file names (the score's rule).
     how = {"the workout id the watch recorded": "the workout the watch ran"}.get(p["matched_by"], p["matched_by"])
@@ -422,7 +423,8 @@ def main() -> int:
         a = next((x for x in ed.all_activities() if x.get("activityId") == args.activity_id), None)
         if a is None:
             sys.exit(f"no activity {args.activity_id} in the cache")
-        print(json.dumps(score(a), indent=1, ensure_ascii=False))
+        import session_score
+        print(json.dumps(session_score.score_activity(a), indent=1, ensure_ascii=False))
         return 0
     out = analyse(args.activity_id)
     if args.json:

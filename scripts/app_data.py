@@ -164,6 +164,8 @@ def defs(*keys: str) -> dict:
         **{f"score_{k}": ("computed", formulas.SCORE_DEFINITIONS[k]) for k in formulas.SCORE_WEIGHTS["endurance"]},
         **{f"score_{k}": ("computed", formulas.SCORE_DEFINITIONS[k]) for kind in ("swim", "circuit")
            for k in formulas.SCORE_WEIGHTS[kind]},
+        **{f"score_{k}": ("computed", formulas.SCORE_DEFINITIONS[k]) for kind in formulas.SCORE_WEIGHTS
+           if kind.startswith("open_") or kind == "race" for k in formulas.SCORE_WEIGHTS[kind]},
         # Trips (docs/DESIGN.md (trips)): what a place has is the athlete's own word; the rules are trips.py's.
         "trip": ("you", tp.DEFINITIONS["trip"]),
         "trip_maybe": ("coach", tp.DEFINITIONS["maybe"]),
@@ -861,7 +863,7 @@ def v_sessions(A) -> dict:
         # (app/channel/lib.ts dueAnalyses — every new ride and run is analysed without a click).
         if grp in ("bike", "run"):
             row["reviewed"] = a["activityId"] in reviewed
-        # The score (docs/DESIGN.md (fuelling and score) §6.3): every row of a sport it has a rule for.
+        # The score (docs/DESIGN.md (fuelling and score) §6.3): every row, on its plan or its own terms.
         row["score"] = _score_cell(_score(a))
         out.append(row)
     return {"sessions": out, "defs": defs("load", "tonnage", "fuel_taken", "score")}
@@ -1048,12 +1050,13 @@ def v_workout(A, activity_id: str) -> dict:
 
 
 SCORE_DEFS = ("score", *(f"score_{k}" for k in ("sets", "reps", "load", "rest", "intent", "intervals", "duration", "pacing", "fuel",
-                                                "distance", "swims", "swim_pacing", "steps", "structure", "circuit_pacing")))
+                                                "distance", "swims", "swim_pacing", "steps", "structure", "circuit_pacing",
+                                                "day_fit", "fade", "held", "rest_even", "open_swim_pacing", "target")))
 
 
 def _score(a: dict) -> dict | None:
     """The execution score for one activity, from scripts/session_score.py — the only place it is
-    computed. None for the sports it has no rule for; a failure is reported, never a page that won't open."""
+    computed; a failure is reported, never a page that won't open."""
     import session_score as sc
     try:
         return sc.score_activity(a)
@@ -1067,7 +1070,7 @@ def _score_cell(sc: dict | None) -> dict | None:
     if not sc:
         return None
     return {"total": sc["total"], "band": sc["band"], "band_label": sc["band_label"], "headline": sc.get("headline"),
-            "excluded": sc.get("excluded"), "provisional": sc.get("provisional", False)}
+            "basis": sc.get("basis"), "tag": sc.get("tag"), "excluded": sc.get("excluded"), "provisional": sc.get("provisional", False)}
 
 
 def _workout_fuel(A, a: dict, grp: str) -> dict:
@@ -1077,10 +1080,9 @@ def _workout_fuel(A, a: dict, grp: str) -> dict:
     import fuel
     cfg, cat = fuel.load_cfg(A), fuel.catalog()
     rec = next((r for r in fuel.load_log(A)["records"] if r["activity_id"] == a["activityId"]), None)
-    date = a["startTimeLocal"][:10]
-    sessions = (json.loads(A.plan_path.read_text()).get("sessions") or []) if A.plan_path.exists() else []
-    planned = next((s for s in sessions if s.get("date") == date and sports.group(s.get("sport")) == grp
-                    and fuel.for_session(s, cfg, cat)), None)
+    import session_score
+    planned = session_score.planned_for(a)   # the one the score reads: never another ride's plan
+    planned = planned if planned and fuel.for_session(planned, cfg, cat) else None
     secs = a.get("movingDuration") or a.get("duration") or 0
     return {"taken": fuel.describe(rec, a, cfg, cat) if rec else None,
             "plan": fuel.for_session(planned, cfg, cat) if planned else None,

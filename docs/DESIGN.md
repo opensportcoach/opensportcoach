@@ -70,7 +70,7 @@ workout was that day** (its JSON's git history — a re-generated workout must n
 session). A swim's reps align to the planned swims by distance (a longest common subsequence, so a
 skipped rep costs one rep, not everything after it); a circuit's steps align by the watch's own step
 index, and a lap shorter than 10 s is a stray press, set aside and flagged. Both are scored with the
-same shape as rides and lifts (`formulas.SCORE_WEIGHTS`), and a CSS test yields the critical swim speed.
+same shape as rides and lifts (`formulas.SCORE_WEIGHTS`); one that followed no workout is scored on its own terms, and a CSS test yields the critical swim speed.
 
 ## Fuelling and the execution score
 
@@ -79,6 +79,15 @@ athlete's gut training) into the products the athlete owns, from `nutrition/PROD
 product is read off its maker's page with its source. What the athlete took is self-reported.
 `scripts/session_score.py` scores a session against what was planned for it — sets, reps, load and
 rest for strength; duration, intensity, pacing and fuel for endurance — with fixed, documented weights.
+
+Every session is scored, planned or not. What it is scored against is its `basis`: a **race** with a target
+time; a **plan** (the program day, the structured workout it followed, its own `plan.json` session, or the
+watch workout's heart-rate, pace or power targets as sent); or its **own terms**, when nothing was planned
+("No plan") or the plan held nothing to judge ("No targets"). Own terms (`scripts/score_open.py`) never means
+an intent guessed from the session's data, which would mark it against itself. It means what needs no plan:
+whether the effort suited that day's recovery and race window, whether pace, power, reps and rests held
+together, and fuel. Too hard for the day costs points; easy never does. Those scores have their own parts, band
+words and tag, because the same number means something else. One planned session is matched to one activity.
 
 ## Races
 

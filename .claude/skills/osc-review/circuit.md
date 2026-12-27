@@ -8,9 +8,10 @@ shared steps there. This file is what a circuit adds.
 1. `.venv/bin/python scripts/session_review.py <activity_id>` (add `--json` for the paths). It finds
    the workout the session followed (the watch's recorded workout id, then the name) **as it was that
    day** (git history of its JSON), and aligns what was done to what was planned by the watch's own
-   step index. **No workout matched → it is measured, not judged: say so.**
+   step index. **No workout matched → it is scored on its own terms ("No plan"),
+   never against a workout: say so.**
 2. Score it: `.venv/bin/python scripts/session_review.py <activity_id> --score`. Weights and bands:
-   `formulas.py` → `SCORE_WEIGHTS["circuit"]`.
+   `formulas.py` → `SCORE_WEIGHTS["circuit"]`, or `["open_other"]` with no plan.
 
 Evidence paths: `metrics.<key>` and `intervals.<n>.<secs | hr>`, where `n` is the step.
 

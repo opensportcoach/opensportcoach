@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The execution score: one session against what was agreed for it, 0–100 (docs/DESIGN.md (fuelling and score) §5).
+"""The execution score: every session, 0–100 — against what was agreed for it, or on its own terms when
+nothing was (docs/DESIGN.md (fuelling and score) §5).
 
 It measures EXECUTION, not fitness — heat, decoupling and efficiency stay flags, never points. Every
 weight, band and threshold lives in formulas.py (SCORE_WEIGHTS … SCORE_DEFINITIONS) and is a draft
@@ -7,22 +8,29 @@ until the Phase 2 calibration pass. This script is the only place a score is com
 the daily and the app cite it and never re-derive it (S3: the engine's band replaces the model's
 rating).
 
-WHAT A SESSION IS SCORED AGAINST
-  * Strength: its program day AS IT WAS when the session started — `program.py` read from git at the
+WHAT A SESSION IS SCORED AGAINST, the first that applies (`basis` says which):
+  * race: a race in races.json with a target time (score_open.score_race).
+  * plan, strength: its program day AS IT WAS when the session started — `program.py` read from git at the
     last commit before the start, because the program changes week to week (v8.10 replaced the Arnold
     press the day after 11-05's session, and scoring 11-05 against today's program would call a lift
     he was never asked to do a miss). The day is `strength_sessions.attribute()` — name, then
     signature — never the name alone. A variant (`Gym · Pull (corto)`) is scored as the variant.
-  * Rides and runs: the plan.json session that day, of that sport group. Its `intent` (and `work`,
-    for intervals) is what the parts read; free text is never parsed.
+  * plan, swims and circuits: the structured workout it followed (session_review.py).
+  * plan, rides and runs: the plan.json session that day, of that sport. Its `intent` (and `work`,
+    for intervals) is what the parts read; free text is never parsed. ONE plan session is matched to
+    ONE activity (planned_for): the day's second run is not judged on the first one's plan.
     With no plan.json session, the managed watch workout the activity was started from
-    (`workoutId`), scored on that workout's own heart-rate target — only while the file on disk is
-    still what was sent (watch_session).
+    (`workoutId`), scored on that workout's own heart-rate, pace or power targets — as it was sent, from
+    the file on disk or from git (sent_workout), never on an edit it never ran.
+  * untargeted: something was planned, but nothing in it can be judged except its duration.
+  * open: nothing was planned. Both are scored on their own terms (score_open.score_open), with their own
+    parts, band words and tag, so they never read as a plan followed.
 
-NOT SCORED, WITH THE REASON (S1)
-  * nothing planned: no program day, no plan.json session, no watch workout with a target;
-  * a whole-session annotation in SESSION_ANNOTATIONS.json;
-  * swims, HYROX and circuits (Phase 7).
+NO NUMBER, WITH THE REASON
+  * a whole-session annotation in SESSION_ANNOTATIONS.json: set aside on purpose;
+  * a Garmin gym session whose set file is not in the cache yet: refresh, never judge half a record;
+  * a session that recorded nothing that can be judged;
+  * a planned gym session, swim or circuit under 60 % judged (Unclear).
   An annotation scoped to exercises takes those out: `machine_change` drops their LOAD only ("not
   comparable": the same discs on another machine are another resistance), any other type drops the
   exercise. Sets the watch could not name are never counted as a miss: up to that many missing sets
@@ -36,7 +44,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -46,6 +53,7 @@ import athlete  # noqa: E402
 A = athlete.current()
 import export_dashboard_data as ed  # noqa: E402
 import formulas as f  # noqa: E402
+import sources  # noqa: E402
 import sports  # noqa: E402
 import strength_sessions as ss  # noqa: E402
 
@@ -64,19 +72,17 @@ def bodyweight_lift(key: tuple) -> bool:
 ANNOTATION_WORDS = {"data_error": "logged differently from what was done", "machine_change": "a different machine",
                     "backoff": "lighter on purpose", "autoregulated": "adjusted on the day", "abandoned": "session cut short",
                     "injury": "injury", "ask_not_seen": "the new ask wasn't on the watch yet"}
-# What the athlete reads on the page: no file names (UX review 2026-11-10). The plan is docs/DESIGN.md (fuelling and score), Phase 7.
-NOT_SCORED_GROUPS = {"swim": "Swims are not scored yet.",
-                     "circuit": "HYROX and circuits are not scored yet."}
 
 
 # --------------------------------------------------------------------------- the shape
 def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict | None = None,
              dropped: dict | None = None, detail: dict | None = None, flags: list | None = None,
-             cap: tuple[int, str] | None = None) -> dict:
+             cap: tuple[int, str] | None = None, basis: str = "plan", lead: str | None = None) -> dict:
     """scores: part -> 0..1 (scored) · dropped: part -> reason. Parts that do not apply are absent from
     both. Each part earns fraction × weight; the score is what was earned ÷ the weight that could be
     scored (`out_of`), as recovery_composite rescales. Every word the card shows is written here: the
-    page adds up nothing and phrases nothing (FUEL-SCORE-DATA.md)."""
+    page adds up nothing and phrases nothing (FUEL-SCORE-DATA.md). `basis`: what it was scored against
+    (formulas.SCORE_TAGS); anything but a plan has its own band words and opens its summary with `lead`."""
     weights = f.SCORE_WEIGHTS[kind]
     dropped, detail = dropped or {}, detail or {}
     out_of = sum(w for k, w in weights.items() if k in scores)
@@ -86,14 +92,14 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
         if k not in scores and k not in dropped:
             continue
         d = dict(detail.get(k) or {})
-        words = {x: d.pop(x, None) for x in ("planned_text", "done_text", "miss", "short")}
-        p = {"key": k, "label": f.SCORE_LABELS[k], "weight": w, "measure": f.SCORE_MEASURE[k],
+        words = {x: d.pop(x, None) for x in ("planned_text", "done_text", "miss", "short", "good", "measure")}
+        p = {"key": k, "label": f.SCORE_LABELS[k], "weight": w, "measure": words["measure"] or f.SCORE_MEASURE[k],
              "planned_text": words["planned_text"], "done_text": words["done_text"], "detail": d}
         if k in scores:
             p |= {"score": round(scores[k], 3), "points": round(scores[k] * w, 1), "dropped": None}
         else:
             p |= {"score": None, "points": None, "dropped": dropped[k]}
-        p["_miss"], p["_short"] = words["miss"], words["short"]
+        p["_miss"], p["_short"], p["_good"] = words["miss"], words["short"], words["good"]
         parts.append(p)
     total = round(100 * earned / out_of) if out_of else None
     capped = None
@@ -102,6 +108,8 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
     coverage = round(coverage, 3)
     shown = total if coverage >= f.SCORE_MIN_COVERAGE else None
     band, band_label = f.score_band(total, coverage)
+    if basis != "plan":
+        band_label = f.OPEN_BAND_LABELS.get(band, band_label)
     # What cost the most: the parts by points lost, the first named in the summary and on the badge.
     lost = sorted((p for p in parts if p["score"] is not None and p["score"] < 0.995),
                   key=lambda p: (1 - p["score"]) * p["weight"], reverse=True)
@@ -109,7 +117,7 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
         summary = f"Only {round(coverage * 100)} % of the session could be scored, so no number: it would claim more than it knows."
         headline = f"{round(coverage * 100)} % scorable"
     else:
-        bits = []
+        bits = [lead] if lead else []
         if capped:
             bits.append(f"{capped['why'][0].upper()}{capped['why'][1:]}, so the session stops at {capped['to']}.")
         big = [p for p in lost if (1 - p["score"]) * p["weight"] >= 1 and p["_miss"]]
@@ -117,8 +125,17 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
             first = big[0]["_miss"]
             more = f"; {big[1]['_miss']}" if len(big) > 1 and (1 - big[1]["score"]) * big[1]["weight"] >= 2 else ""
             bits.append(f"{first[0].upper()}{first[1:]}{more}.")
-            if all(p["score"] >= 0.95 for p in parts if p["score"] is not None and p not in big[:2]):
-                bits.append("Everything else was on target.")
+            rest = [p["score"] for p in parts if p["score"] is not None and p not in big[:2]]
+            if rest and min(rest) >= 0.95:
+                bits.append("Everything else was on target." if basis == "plan" else "The rest was well done.")
+        elif basis != "plan":
+            good = [p["_good"] for p in parts if p["score"] is not None and p["_good"]]
+            if good:
+                text = good[0] if len(good) == 1 else f"{', '.join(good[:-1])} and {good[-1]}"
+                bits.append(f"{text[0].upper()}{text[1:]}.")
+        if basis != "plan":
+            bits += [f"{p['label']} couldn't be judged: {p['dropped']}." for p in parts
+                     if p["dropped"] and p["dropped"] != "not logged"]
         if not bits:
             bits.append("Done as agreed.")
         if any(r == "not logged" for r in dropped.values()):
@@ -132,8 +149,8 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
             + (f" Capped at {capped['to']} from {capped['from']}: a planned exercise not started stops a session under As planned."
                if capped else "")) if out_of else ""
     for p in parts:
-        p.pop("_miss"), p.pop("_short")
-    return {"total": shown, "band": band, "band_label": band_label, "parts": parts, "coverage": coverage,
+        p.pop("_miss"), p.pop("_short"), p.pop("_good")
+    return {"basis": basis, "tag": f.SCORE_TAGS[basis], "total": shown, "band": band, "band_label": band_label, "parts": parts, "coverage": coverage,
             "out_of": out_of, "earned": round(earned, 1), "excluded": None, "against": against,
             "summary": summary, "headline": headline, "foot": foot, "capped": capped,
             "provisional": any(r == "not logged" for r in dropped.values()),
@@ -141,7 +158,7 @@ def assemble(kind: str, scores: dict, coverage: float, against: str, notes: dict
 
 
 def excluded(reason: str, against: str | None = None) -> dict:
-    return {"total": None, "band": None, "band_label": "Not scored", "parts": [], "coverage": 0.0,
+    return {"basis": None, "tag": None, "total": None, "band": None, "band_label": "Not scored", "parts": [], "coverage": 0.0,
             "excluded": reason, "against": against, "summary": reason, "headline": None, "foot": "",
             "capped": None, "provisional": False, "flags": []}
 
@@ -188,7 +205,12 @@ def _endurance_words(detail: dict, scores: dict, plan: dict, grp: str) -> None:
     intent = plan.get("intent") or ""
     if "intent" in detail:
         d = detail["intent"]
-        if d["basis"] == "if":
+        if d["basis"] == "steps":
+            n, k = d["steps"], d["in_range"]
+            what = {"pace": "pace", "power": "power", "hr": "heart rate"}[d["kind"]] if d["kind"] else "target"
+            d |= {"planned_text": f"{n} step{'' if n == 1 else 's'} with a {what} range", "done_text": f"{k} in range",
+                  "miss": f"{n - k} of {n} steps outside their {what} range", "short": f"{what} off"}
+        elif d["basis"] == "if":
             lo, hi = d["band"]
             d |= {"planned_text": f"IF {lo:.2f}–{hi:.2f} ({intent})", "done_text": f"IF {d['done']:.2f}",
                   "miss": f"IF {d['done']:.2f} against {lo:.2f}–{hi:.2f}", "short": "IF off band"}
@@ -482,16 +504,18 @@ def score_strength(a: dict) -> dict:
     aid, start = a["activityId"], a.get("startTimeLocal") or ""
     date, name = start[:10], a.get("activityName") or ""
     raw = (ed.load(f"activity_{aid}_sets.json") or {}).get("exerciseSets")
-    if raw is None:
-        return excluded("No set file in the cache: refresh first.")
+    if raw is None and sources.source_of(a) == "garmin":
+        return excluded("Its sets are not here yet: refresh, and it is scored.")
     ann = ss.ANNOTATIONS.get(date)
     if ann and not ann.get("exercises"):
         return excluded(f"Annotated day ({ann.get('type')}): {ann.get('note', '')[:160]}")
+    if raw is None:   # a file or Strava record holds no sets: its heart rate is all there is to judge
+        return score_unplanned(a, "strength")
     ns, ref = program_at(start)
     keys = {ss.pair(s) for s in raw if s.get("setType") == "ACTIVE"} - {(None, None)}
     day, wname, rows = day_rows(ns, name, keys)
     if not day:
-        return excluded("Nothing was planned: the session matches no program day.")
+        return score_unplanned(a, "strength")
     r = strength_parts(raw, rows, ann, body_kg=(A.profile or {}).get("weight_kg"))
     against = f"{wname} · {ref}"
     notes = {"day": day, "rows": r["rows"], "chips": r["chips"], "unnamed_sets": r["unnamed_sets"]}
@@ -503,17 +527,145 @@ def score_strength(a: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- rides and runs
-def planned_session(date: str, grp: str) -> dict | None:
+def sport_key(type_key: str | None) -> str:
+    """What makes a planned session and an activity the same sport. A group where there is one; a circuit; else the sport's
+    own name: tennis, a walk and yoga are all "other" to sports.group, and one must never take another's plan."""
+    grp = sports.group(type_key)
+    return grp if grp != "other" else "circuit" if type_key in sports.CIRCUIT else sports.badge(type_key)["sport"]
+
+
+def _type(a: dict) -> str | None:
+    return (a.get("activityType") or {}).get("typeKey")
+
+
+def match_plan(sessions: list[dict], acts: list[dict]) -> dict[int, dict]:
+    """activityId → its plan session, for one day and one sport: each session goes to ONE activity, the
+    closest pair first. Until 2026-12-27 every ride of the day was scored on the day's first planned ride,
+    so a commute read as a two-hour ride cut short. Closest = the planned duration; with none, the longest
+    activity. A Zwift ride and one outdoors are a poorer match, as is an activity the watch started from
+    a workout of its own (plan.json is for what is off the watch)."""
+    secs = lambda a: a.get("movingDuration") or a.get("duration") or 0  # noqa: E731
+    top = max((secs(a) for a in acts), default=0) or 1
+    cost = {}
+    for i, s in enumerate(sessions):
+        for a in acts:
+            m = s.get("duration_min")
+            c = abs(secs(a) / (60 * m) - 1) if m else 1 - secs(a) / top
+            c += 0.5 * ((s.get("sport") in sports.VIRTUAL) != (_type(a) in sports.VIRTUAL))
+            c += 0.5 * bool(a.get("workoutId"))
+            cost[(i, a["activityId"])] = (c, a.get("startTimeLocal") or "")
+    out: dict[int, dict] = {}
+    used: set[int] = set()
+    for i, aid in sorted(cost, key=cost.get):
+        if i not in used and aid not in out:
+            out[aid] = sessions[i]
+            used.add(i)
+    return out
+
+
+_ACTS: dict[tuple, dict[str, list]] = {}
+
+
+def day_of(date: str) -> list[dict]:
+    """Every cached activity of one day. The list view scores hundreds of sessions in one process, so the
+    cache is read once per version of its files."""
+    key = tuple((p.name, p.stat().st_mtime_ns) for p in sorted(A.data_dir.glob("activities_*.json")))
+    if key not in _ACTS:
+        _ACTS.clear()
+        days: dict[str, list] = {}
+        for x in ed.all_activities():
+            days.setdefault((x.get("startTimeLocal") or "")[:10], []).append(x)
+        _ACTS[key] = days
+    return _ACTS[key].get(date, [])
+
+
+def planned_for(a: dict) -> dict | None:
+    """The plan.json session this activity was, or None."""
     if not A.plan_path.exists():
         return None
-    sessions = json.loads(A.plan_path.read_text()).get("sessions") or []
-    return next((s for s in sessions if s.get("date") == date and sports.group(s.get("sport")) == grp), None)
+    date, key = a["startTimeLocal"][:10], sport_key(_type(a))
+    sessions = [s for s in json.loads(A.plan_path.read_text()).get("sessions") or []
+                if s.get("date") == date and sport_key(s.get("sport")) == key]
+    if not sessions:
+        return None
+    acts = [x for x in day_of(date) if sport_key(_type(x)) == key]
+    return match_plan(sessions, acts if any(x["activityId"] == a["activityId"] for x in acts) else [*acts, a]).get(a["activityId"])
+
+
+TARGET_KINDS = {"heart.rate.zone": "hr", "pace.zone": "pace", "power.zone": "power"}
+
+
+def target_steps(w: dict) -> list[dict]:
+    """The workout's steps as the watch runs them, repeats expanded, each with its own target:
+    {secs, metres, kind, lo, hi} — bpm, m/s or watts; kind None for a step with none."""
+    out = []
+
+    def walk(steps):
+        for s in steps:
+            if s.get("type") == "RepeatGroupDTO":
+                inner, n = s.get("workoutSteps") or [], int(s.get("numberOfIterations") or 1)
+                for rep in range(n):
+                    drop = (rep == n - 1 and s.get("skipLastRestStep") and inner
+                            and (inner[-1].get("stepType") or {}).get("stepTypeKey") in ("rest", "recovery"))
+                    walk(inner[:-1] if drop else inner)
+                continue
+            end, v = (s.get("endCondition") or {}).get("conditionTypeKey"), s.get("endConditionValue")
+            lo, hi = s.get("targetValueOne"), s.get("targetValueTwo")
+            kind = TARGET_KINDS.get((s.get("targetType") or {}).get("workoutTargetTypeKey")) if lo and hi else None
+            out.append({"secs": v if end == "time" else None, "metres": v if end == "distance" else None, "kind": kind,
+                        "lo": min(lo, hi) if kind else None, "hi": max(lo, hi) if kind else None})
+    for seg in w.get("workoutSegments") or []:
+        walk(seg.get("workoutSteps") or [])
+    return out
+
+
+def step_scores(steps: list[dict], laps: list[dict]) -> tuple[float | None, dict | str]:
+    """Each targeted step's lap average against its range, weighted by time: a structured workout laps
+    every step. The laps must BE the steps — as many, each timed or measured step within 15 % of what it
+    asked — or nothing is scored: a lap pressed by hand shifts every step after it. A workout stopped
+    early has fewer laps, and the targeted steps never reached score nothing."""
+    n = min(len(steps), len(laps))
+    if not n:
+        return None, "no laps recorded to match the workout's steps"
+    if len(laps) > len(steps) + 1:   # one more is the time between the last step and Stop
+        return None, "the laps don't match the workout's steps"
+    for st, lap in list(zip(steps, laps))[:n if len(laps) >= len(steps) else n - 1]:
+        want, got = (st["secs"], lap.get("duration")) if st["secs"] else (st["metres"], lap.get("distance"))
+        if want and abs((got or 0) / want - 1) > 0.15:
+            return None, "the laps don't match the workout's steps"
+    num = den = hit = total = unread = 0
+    kinds = set()
+    for i, st in enumerate(steps):
+        if not st["kind"]:
+            continue
+        kinds.add(st["kind"])
+        total += 1
+        if i >= n:
+            den += st["secs"] or (st["metres"] / st["lo"] if st["metres"] and st["kind"] == "pace" else 60)
+            continue
+        lap = laps[i]
+        secs = lap.get("duration") or 0
+        v = {"pace": (lap.get("distance") or 0) / secs if secs else None, "power": lap.get("averagePower"),
+             "hr": lap.get("averageHR")}[st["kind"]]
+        if not v:
+            unread += 1
+            continue
+        off = max(0.0, 1 - v / st["lo"], v / st["hi"] - 1)
+        num += f.linear(off, 0.0, f.STEP_FADE) * secs
+        den += secs
+        hit += off <= 0.005   # half a percent: a 5:20 lap against 5:19 is rounding
+    if not den or unread * 2 > total:
+        return None, "the steps with a target recorded nothing to read against it"
+    return num / den, {"basis": "steps", "kind": kinds.pop() if len(kinds) == 1 else None, "steps": total - unread,
+                       "in_range": hit}
 
 
 def watch_target(w: dict, threshold_hr: float | None = None) -> dict | None:
-    """A generated watch workout as a plan to score against, or None when it sets no heart-rate target.
+    """A generated watch workout as a plan to score against, or None when it sets no target.
 
-    The target is the workout's own: the longest timed step with an HR range, in bpm — never the zone
+    A pace or power target, or one inside a repeat, is judged step by step on the laps (`steps`). Until
+    2026-12-27 only the heart-rate form below was read, and a pace run said it had no target. A workout whose
+    one kind of target is a heart-rate range on a plain timed step: the target is the workout's own: the longest timed step with an HR range, in bpm — never the zone
     an intent would imply (his easy cap is 150, Z2 ends at 137: scored on Z2, a run done exactly as
     asked reads "too hard"). `hr_window` is that step's seconds from the start, known only while every
     step before it is timed; after a lap-button step the whole run is read instead."""
@@ -529,54 +681,84 @@ def watch_target(w: dict, threshold_hr: float | None = None) -> dict | None:
                 timed = False
             else:
                 at += secs
+    est = w.get("estimatedDurationInSecs")
+    steps = target_steps(w)
+    if any(x["kind"] in ("pace", "power") for x in steps) or (best is None and any(x["kind"] for x in steps)):
+        return {"title": w.get("workoutName"), "sport": (w.get("sportType") or {}).get("sportTypeKey"), "intent": None,
+                "steps": steps, **({"duration_min": round(est / 60)} if est else {})}
     if best is None:
         return None
-    est = w.get("estimatedDurationInSecs")
     return {"title": w.get("workoutName"), "sport": (w.get("sportType") or {}).get("sportTypeKey"),
             "intent": f.hr_target_intent(best[1][1], threshold_hr), "hr_band": best[1], "hr_window": best[2],
             **({"duration_min": round(est / 60)} if est else {})}
 
 
-def watch_session(a: dict, threshold_hr: float | None = None) -> tuple[dict | None, str | None]:
-    """(plan, None) for a ride or run done from one of the athlete's managed watch workouts, else
-    (None, why). plan.json holds only what never reaches the watch, so without this every watch run
-    read "nothing was planned" (2026-11-10 audit: three of three in the block).
+NO_PLAN = "Nothing was planned"
 
-    The workout on disk is used only when it IS what he ran: the activity's workoutId is the live id
-    and the file's content hash is the one recorded at its last sync. An upload always makes a new id,
-    so an older id is an older prescription (a 30-minute run, a 140 cap) whose targets are gone —
-    scoring it on today's file would be a number from another context, and it says so instead."""
+
+def sent_workout(a: dict) -> tuple[dict | None, str | None]:
+    """(the managed watch workout this activity was started from, as it was sent, None), or (None, why).
+
+    An upload always makes a new id, so the id says which version ran. The live id: the file on disk while
+    its content hash is the one recorded at its last sync, else the committed version with that hash. An
+    older id (WORKOUT_IDS.json → history): the version committed before the session, as swims and circuits
+    are read (session_review.workout_at). Never today's file for either: a 30-minute run capped at 140 is
+    not the workout that replaced it."""
     import sync_workouts as sw
     wid = a.get("workoutId")
     if not wid:
-        return None, "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout."
+        return None, f"{NO_PLAN}: no plan.json session that day for this sport, and it was not started from a watch workout."
     ids_path = A.workouts_dir / "WORKOUT_IDS.json"
     rec = json.loads(ids_path.read_text()) if ids_path.exists() else {}
-    name = next((n for n, i in (rec.get("workouts") or {}).items() if i == wid), None)
+    live = next((n for n, i in (rec.get("workouts") or {}).items() if i == wid), None)
+    name = live or next((n for n, old in (rec.get("history") or {}).items() if wid in old), None)
+    gone = "The watch workout it followed has since been replaced, so its targets are gone; it's scored on its own terms."
     if name is None:
-        return None, (f"Done from a watch workout that has since been replaced (id {wid}): "
-                      "the targets it carried are no longer on file.")
-    w = next((x for x in (json.loads(p.read_text()) for p in sorted(A.workouts_dir.glob("*.json")))
-              if isinstance(x, dict) and x.get("workoutName") == name), None)
-    if w is None or sw.content_hash(w) != (rec.get("hashes") or {}).get(name):
-        return None, f"Done from the watch workout {name}, which has changed on disk since it was sent: not scored against an edit he never ran."
+        return None, gone
+    sent = (rec.get("hashes") or {}).get(name)
+    for p in sorted(A.workouts_dir.glob("*.json")):
+        w = json.loads(p.read_text())
+        if not isinstance(w, dict) or w.get("workoutName") != name:
+            continue
+        if live and sw.content_hash(w) == sent:
+            return w, None
+        src, _ = athlete.committed_before(p, a["startTimeLocal"])
+        old = json.loads(src) if src else None
+        if old and old.get("workoutSegments") and (not live or sw.content_hash(old) == sent):
+            return old, None
+    return None, gone
+
+
+def watch_session(a: dict, threshold_hr: float | None = None) -> tuple[dict | None, str | None]:
+    """(plan, None) for a ride or run done from one of the athlete's managed watch workouts, else
+    (None, why). plan.json holds only what never reaches the watch, so without this every watch run
+    read "nothing was planned" (2026-11-10 audit: three of three in the block)."""
+    w, why = sent_workout(a)
+    if w is None:
+        return None, why
     plan = watch_target(w, threshold_hr)
     if plan is None:
-        return None, f"Done from the watch workout {name}, which sets no heart-rate target to score against."
+        return None, f"The watch workout {w.get('workoutName')} sets no target to judge, so it's scored on its own terms."
     return plan, None
 
 
 def endurance_parts(plan: dict, m: dict, *, p1: list | None, speed1: list | None, hr_zones: list,
                     ftp: float | None, moving_s: float, fuel_plan: dict | None, fuel_taken: dict | None,
-                    grp: str, hr1: list | None = None) -> dict:
+                    grp: str, hr1: list | None = None, laps: list | None = None) -> dict:
     """The pure core for one ride or run against its plan: a plan.json session, or a watch workout's
-    own heart-rate target (`hr_band`, from watch_target)."""
+    own targets (`hr_band`, or `steps` read on the `laps`, from watch_target)."""
     intent, work = plan.get("intent"), plan.get("work") or []
     scores, dropped, detail = {}, {}, {}
     steady = intent in f.INTENT_POWER_BAND
 
     # Intent
-    if plan.get("hr_band"):
+    if plan.get("steps"):
+        x, d = step_scores(plan["steps"], laps or [])
+        if x is None:
+            dropped["intent"] = d
+        else:
+            scores["intent"], detail["intent"] = x, d
+    elif plan.get("hr_band"):
         lo, hi = plan["hr_band"]
         a0, a1 = plan.get("hr_window") or (0, len(hr1 or []))
         seg = [x for x in (hr1 or [])[int(a0):int(a1)] if x]
@@ -656,8 +838,10 @@ def endurance_parts(plan: dict, m: dict, *, p1: list | None, speed1: list | None
         scores["duration"] = f.linear(dev, f.DURATION_FULL, f.DURATION_ZERO)
         detail["duration"] = {"planned_min": plan["duration_min"], "done_min": round(moving_s / 60)}
 
-    # Pacing: steady rides on VI, runs on halves; not an interval ride
-    if grp == "run":
+    # Pacing: steady rides on VI, runs on halves; not an interval ride, nor a workout of several targets
+    if sum(bool(x["kind"]) for x in plan.get("steps") or []) > 1:
+        pass
+    elif grp == "run":
         moving = [v for v in (speed1 or []) if v > 0.5]
         if len(moving) >= 600:
             h = len(moving) // 2
@@ -707,13 +891,15 @@ def endurance_parts(plan: dict, m: dict, *, p1: list | None, speed1: list | None
 def score_endurance(a: dict, grp: str) -> dict:
     import endurance_metrics as em
     import fuel
+    import score_open
     aid, date = a["activityId"], a["startTimeLocal"][:10]
-    plan, against = planned_session(date, grp), None
+    plan, against = planned_for(a), None
     if plan is None:
         plan, why = watch_session(a, (em.thresholds().get("threshold_hr") or {}).get("value"))
         if plan is None:
-            return excluded(why)
+            return score_open.score_open(a, grp, untargeted=None if why.startswith(NO_PLAN) else why)
         against = f"watch · {plan['title']}"
+    against = against or f"plan.json {date} · {plan.get('title')}"
     s = em.streams(ed.load(f"activity_{aid}_details.json"))
     hr1 = f.resample_1hz(s["t"], s["hr"]) if "hr" in s else None
     # Pedalling power only: a run's wrist power is not on the bike FTP's scale (11-17: IF 1.57).
@@ -728,9 +914,30 @@ def score_endurance(a: dict, grp: str) -> dict:
     r = endurance_parts(plan, met["metrics"], p1=p1, speed1=sp1, hr_zones=met["zones"]["hr"],
                         ftp=(met["thresholds"]["ftp"] or {}).get("value"),
                         moving_s=a.get("movingDuration") or a.get("duration") or 0,
-                        fuel_plan=fplan, fuel_taken=fuel.summary(rec, a) if rec else None, grp=grp, hr1=hr1)
-    return assemble("endurance", r["scores"], r["coverage"], against or f"plan.json {date} · {plan.get('title')}",
+                        fuel_plan=fplan, fuel_taken=fuel.summary(rec, a) if rec else None, grp=grp, hr1=hr1,
+                        laps=(ed.load(f"activity_{aid}_splits.json") or {}).get("lapDTOs"))
+    if r["coverage"] < f.SCORE_MIN_COVERAGE:
+        # A plan too thin to judge (no intent named, or one this session recorded nothing to read against)
+        # is not a session without a score: it is judged on its own terms, plus the time it was given.
+        why = r["dropped"].get("intent") or "too little of the plan could be judged"
+        return score_open.score_open(a, grp, planned_min=plan.get("duration_min"), against=against,
+                                     intended=plan.get("intent") in f.INTENTS or bool(plan.get("steps") or plan.get("hr_band")),
+                                     untargeted=f"The plan's effort couldn't be judged ({why}), so it's scored on its own terms.")
+    return assemble("endurance", r["scores"], r["coverage"], against,
                     {"intent": plan.get("intent")}, r["dropped"], r["detail"], r["flags"])
+
+
+def score_unplanned(a: dict, grp: str) -> dict:
+    """A session that followed no program day and no structured workout: the plan.json session it was, for
+    the time that gave it (a free swim, a tennis match, a bodyweight gym day), else nothing planned."""
+    import score_open
+    plan = planned_for(a)
+    if plan is None:
+        return score_open.score_open(a, grp)
+    return score_open.score_open(
+        a, grp, planned_min=plan.get("duration_min"), intended=plan.get("intent") in f.INTENTS,
+        against=f"plan.json {plan['date']} · {plan.get('title')}",
+        untargeted=f"{plan.get('title') or 'It'} was planned without targets to judge, so it's scored on its own terms.")
 
 
 # --------------------------------------------------------------------------- entry points
@@ -743,19 +950,22 @@ def score(aid: int) -> dict:
 
 def score_activity(a: dict) -> dict:
     """One cached activity (its summary dict), scored — what the app's views call."""
-    aid = a["activityId"]
-    tk = (a.get("activityType") or {}).get("typeKey")
+    import score_open
+    aid, tk = a["activityId"], _type(a)
     grp, kind = sports.group(tk), sports.kind(tk)
     head = {"id": aid, "date": a["startTimeLocal"][:10], "title": a.get("activityName"), "type": tk, "group": grp}
-    if grp == "strength" and tk == "strength_training":
+    race = score_open.race_of(a, day_of(head["date"]))
+    raced = score_open.score_race(a, grp, race) if race else None
+    if raced:
+        return head | raced
+    if tk == "strength_training":
         return head | score_strength(a)
     if grp in ("bike", "run"):
         return head | score_endurance(a, grp)
-    if tk == "lap_swimming" or kind == "circuit":   # swims and circuits: scripts/session_review.py
+    if tk == "lap_swimming" or kind == "circuit":   # the structured workout it followed: scripts/session_review.py
         import session_review
-        return head | session_review.score(a)
-    reason = NOT_SCORED_GROUPS.get("circuit" if kind == "circuit" else grp, "Not a scored sport.")
-    return head | excluded(reason)
+        return head | (session_review.score(a) or score_unplanned(a, grp))
+    return head | score_unplanned(a, grp)
 
 
 def scored_between(since: str, until: str = "9999") -> list[dict]:
@@ -770,7 +980,7 @@ def _print(r: dict) -> None:
     if r["excluded"]:
         print(f"    not scored: {r['excluded']}")
         return
-    print(f"    against: {r['against']}")
+    print(f"    {r['tag'] or 'Plan'}" + (f" · against: {r['against']}" if r["against"] else ""))
     print(f"    {r['summary']}" + (f"  [{r['headline']}]" if r.get("headline") else ""))
     for p in r["parts"]:
         if p["dropped"]:

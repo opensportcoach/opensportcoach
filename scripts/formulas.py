@@ -303,11 +303,13 @@ def score_band(total: float | None, coverage: float) -> tuple[str, str]:
 
 
 SCORE_DEFINITIONS = {
-    "score": "How the session went against what was planned for it that day, 0–100. Execution, not fitness: "
+    "score": "How the session went against what was planned for it that day, 0–100; with no plan to compare with, how "
+             "it went on its own terms, and the card says so. Execution, not fitness: "
              "heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that "
-             "cannot be scored drops out and the others rescale. Under 60 % of the session scored, no total.",
+             "cannot be scored drops out and the others rescale. Under 60 % of a planned session scored, no total.",
     "bands": "85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. "
-             "A gym session with a planned exercise not started scores 84 at most.",
+             "A gym session with a planned exercise not started scores 84 at most. Without a plan, and for a race, the "
+             "same steps read Well executed · Mostly · Partly · Poorly executed.",
     "sets": "Working sets done ÷ planned, per exercise, capped at planned: extra sets add nothing.",
     "reps": "Per planned set, reps (or seconds) done ÷ target, capped at 1. A per-side set is scored per side.",
     "load": "Per planned set, the load in the program's terms (per hand, discs on a machine) ÷ the ask, capped at 1; on a weighted bodyweight lift, body plus plate. "
@@ -316,7 +318,8 @@ SCORE_DEFINITIONS = {
     "rest": "Share of rests between sets within 0.75–1.5 × the prescribed rest. Weighted low: rest runs on the lap button.",
     "intent": "Easy and tempo rides: the share of time in the intent's band (power against your FTP, else the "
               "activity's own HR zones); 85 % scores full. On an easy ride, time under the band counts half. "
-              "Interval rides: IF inside the intent's band.",
+              "Interval rides: IF inside the intent's band. A watch workout: its own targets, heart rate over the "
+              "target step, or each targeted step's average pace or power (10 % outside its range scores nothing).",
     "intervals": "Only when the plan sets work: time at the target's low end −5 % or better (3-second power), held 20 s or more, "
                  "÷ the work planned.",
     "duration": "Moving time against the plan, both ways: ±10 % scores full, ±50 % nothing.",
@@ -407,3 +410,91 @@ SCORE_MEASURE.update({"distance": "swum vs planned: ±10 % full, ±50 % nothing"
                       "steps": "working steps done ÷ planned",
                       "circuit_pacing": "evenness of the run legs: spread 5 % or under full",
                       "structure": "steps recorded vs planned; a stray lap press costs its share"})
+
+# --- A session with no plan to compare with, and a race (scripts/score_open.py) -------------------------
+# Every session is scored (decided with the owner, 2026-12-27; until then S1 left out anything unplanned).
+# An unplanned session is judged on its OWN TERMS, never on an intent guessed from its own data: it would
+# be marked against itself and always pass. What can be judged without a plan: whether the effort suited
+# the day (recovery and the race windows, both known before it started), whether it held together (pace,
+# power, reps, rests), and the carbohydrate a session of that length needs. The numbers are never mixed
+# with a planned session's: `basis` and `tag` travel with every score, and the band words differ.
+# DRAFT weights, like the ones above. `duration` applies only when a plan gave a time and nothing else.
+SCORE_WEIGHTS["open_endurance"] = {"day_fit": 45, "fade": 40, "duration": 20, "fuel": 15}
+SCORE_WEIGHTS["open_strength"] = {"held": 40, "rest_even": 30, "day_fit": 30, "duration": 20}
+SCORE_WEIGHTS["open_swim"] = {"open_swim_pacing": 60, "day_fit": 40, "duration": 20}
+SCORE_WEIGHTS["open_other"] = {"day_fit": 100, "duration": 40}
+SCORE_WEIGHTS["race"] = {"target": 60, "fade": 25, "fuel": 15}
+OPEN_BAND_LABELS = {"as_planned": "Well executed", "mostly": "Mostly", "partly": "Partly", "off_plan": "Poorly executed"}
+# basis -> the tag beside the band word. "plan" has none: it is the default reading.
+SCORE_TAGS = {"plan": None, "open": "No plan", "untargeted": "No targets", "race": "Race"}
+
+RECOVERY_BANDS = (34, 67)       # the recovery score's own bands: under 34 run down, 67 and over recovered
+EFFORT_WORDS = ("easy", "moderate", "hard")
+HARD_Z4_S, HARD_Z4_SHARE = 15 * 60, 0.20    # this long, or this share, in heart-rate zone 4 and up: hard
+MODERATE_Z3_SHARE = 0.30                    # this share in zone 3 and up: moderate
+EFFORT_IF = (0.75, 0.85)                    # IF on a bike: moderate from, hard from
+EFFORT_OF_LTHR = (0.85, 0.95)               # average heart rate ÷ threshold, when no zones were recorded
+EFFORT_SETS = (10, 20)                      # working sets in the gym (heart rate understates lifting)
+LONG_MIN = {"run": 90, "bike": 150}         # an easy session this long is a moderate day's work
+WINDOW_OVER = (1.0, 0.5, 0.0)               # effort levels over what the race window allows → score
+RIDE_FADE_FULL, RIDE_FADE_ZERO = 0.05, 0.25  # second half's power under the first's
+RACE_OVER_FULL, RACE_OVER_ZERO = 0.0, 0.15   # finish time over the target
+STEP_FADE = 0.10                # a targeted watch step this far outside its range scores nothing
+
+
+def effort_level(*, z3_s: float | None = None, z4_s: float | None = None, seconds: float = 0, if_: float | None = None,
+                 avg_hr: float | None = None, threshold_hr: float | None = None, sets: int | None = None,
+                 sport: str = "other") -> int | None:
+    """How hard a session was, from what it recorded: 0 easy, 1 moderate, 2 hard; None when nothing says.
+    `z3_s` and `z4_s` are seconds in heart-rate zone 3 and up, and zone 4 and up. The hardest reading wins:
+    a long easy ride with 20 minutes of threshold in it is a hard session, whatever its average."""
+    if sets is not None:
+        return 2 if sets >= EFFORT_SETS[1] else 1 if sets >= EFFORT_SETS[0] else 0
+    seen = []
+    if z4_s is not None and seconds:
+        seen.append(2 if z4_s >= HARD_Z4_S or z4_s / seconds >= HARD_Z4_SHARE
+                    else 1 if (z3_s or 0) / seconds >= MODERATE_Z3_SHARE else 0)
+    elif avg_hr and threshold_hr:
+        r = avg_hr / threshold_hr
+        seen.append(2 if r >= EFFORT_OF_LTHR[1] else 1 if r >= EFFORT_OF_LTHR[0] else 0)
+    if if_ is not None:
+        seen.append(2 if if_ >= EFFORT_IF[1] else 1 if if_ >= EFFORT_IF[0] else 0)
+    if not seen:
+        return None
+    long = seconds >= 60 * LONG_MIN.get(sport, float("inf"))
+    return max(*seen, 1 if long else 0)
+
+
+def recovery_fit(level: int, recovery: float) -> float:
+    """How well an effort suited that morning's recovery score. Easy suits any day. Moderate is full from
+    34 and falls to nothing at 0; hard is full from 67 and falls to nothing at 34."""
+    lo, hi = RECOVERY_BANDS
+    x = 1.0 if level <= 0 else recovery / lo if level == 1 else (recovery - lo) / (hi - lo)
+    return max(0.0, min(1.0, x))
+
+
+def window_fit(level: int, allowed: int) -> float:
+    """An effort against the most the race window allows that day: one level over is half, two nothing."""
+    return WINDOW_OVER[min(2, max(0, level - allowed))]
+
+
+SCORE_DEFINITIONS.update({
+    "day_fit": "Whether the effort suited the day: your recovery score that morning, and any race window. Easy suits any "
+               "day; moderate is full from a recovery of 34, hard from 67. Too hard costs points, too easy never does. "
+               "Hard = 15 minutes or 20 % of the time in heart-rate zone 4 and up, IF 0.85 or more, or 20 working sets.",
+    "fade": "Whether it held to the end: the second half against the first. A run's pace within 3 % scores full, 15 % slower "
+            "nothing; a ride's normalized power within 5 % full, 25 % lower nothing. Finishing faster costs nothing.",
+    "held": "Reps (or seconds) kept across the sets of an exercise at the same load: each later set ÷ the first, capped at 1.",
+    "rest_even": "Share of rests within 0.75–1.5 × your own usual rest for that exercise in that session.",
+    "open_swim_pacing": "Repeated swims of the same distance: the spread of their pace, 3 % or under full, 10 % nothing. In "
+                        "open water: the second half against the first.",
+    "target": "Finish time against your target: on it or under scores full, 15 % over nothing.",
+})
+SCORE_LABELS.update({"day_fit": "Day fit", "fade": "Pacing", "held": "Reps held", "rest_even": "Rest",
+                     "open_swim_pacing": "Pacing", "target": "Target"})
+SCORE_MEASURE.update({"day_fit": "effort against that day's recovery and race window; easy always fits",
+                      "fade": "second half against the first; only a fade costs",
+                      "held": "each set's reps ÷ the first set's at that load",
+                      "rest_even": "rests inside 0.75–1.5 × your own usual one",
+                      "open_swim_pacing": "evenness of repeated swims, or of the two halves",
+                      "target": "finish time vs target: on it full, 15 % over nothing"})

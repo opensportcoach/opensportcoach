@@ -6,6 +6,8 @@
   "title": "Synthetic gym day",
   "type": null,
   "group": "strength",
+  "basis": "plan",
+  "tag": null,
   "total": 84,
   "band": "mostly",
   "band_label": "Mostly",
@@ -204,6 +206,8 @@
   "title": "Synthetic VO2 ride",
   "type": null,
   "group": "bike",
+  "basis": "plan",
+  "tag": null,
   "total": 85,
   "band": "as_planned",
   "band_label": "As planned",
@@ -278,6 +282,8 @@
   "title": "Synthetic ride, no intent",
   "type": null,
   "group": "bike",
+  "basis": "plan",
+  "tag": null,
   "total": null,
   "band": "unclear",
   "band_label": "Unclear",
@@ -344,6 +350,8 @@
   "title": "Synthetic long ride, fuel not logged",
   "type": null,
   "group": "bike",
+  "basis": "plan",
+  "tag": null,
   "total": 100,
   "band": "as_planned",
   "band_label": "As planned",
@@ -427,5 +435,61 @@
   "provisional": true,
   "flags": [],
   "intent": "endurance"
+ },
+ "run_unplanned": {
+  "id": 5,
+  "date": "2026-10-12",
+  "title": "Synthetic run, no plan",
+  "type": null,
+  "group": "run",
+  "basis": "open",
+  "tag": "No plan",
+  "total": 58,
+  "band": "partly",
+  "band_label": "Partly",
+  "parts": [
+   {
+    "key": "day_fit",
+    "label": "Day fit",
+    "weight": 45,
+    "measure": "effort against that day's recovery and race window; easy always fits",
+    "planned_text": "recovery 50 that morning",
+    "done_text": "hard: 24 min in zone 4 and up",
+    "detail": {
+     "level": "hard",
+     "recovery": 50,
+     "window": null
+    },
+    "score": 0.485,
+    "points": 21.8,
+    "dropped": null
+   },
+   {
+    "key": "fade",
+    "label": "Pacing",
+    "weight": 40,
+    "measure": "second half against the first; only a fade costs",
+    "planned_text": "held to the end · within 3 %",
+    "done_text": "second half 6.7 % slower",
+    "detail": {
+     "basis": "pace",
+     "drop": 0.067
+    },
+    "score": 0.694,
+    "points": 27.8,
+    "dropped": null
+   }
+  ],
+  "coverage": 1.0,
+  "out_of": 85,
+  "earned": 49.6,
+  "excluded": null,
+  "against": null,
+  "summary": "No plan to compare with, so it's scored on its own terms. A hard session on recovery 50 that morning; second half 6.7 % slower.",
+  "headline": "too hard for the day",
+  "foot": "Score = 49.6 ÷ 85 points that could be scored.",
+  "capped": null,
+  "provisional": false,
+  "flags": []
  }
 }

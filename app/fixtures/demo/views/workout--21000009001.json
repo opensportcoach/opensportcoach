@@ -98,16 +98,48 @@
   "title": "Riverside Half",
   "type": "running",
   "group": "run",
-  "total": null,
-  "band": null,
-  "band_label": "Not scored",
-  "parts": [],
-  "coverage": 0.0,
-  "excluded": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
-  "against": null,
-  "summary": "Nothing was planned: no plan.json session that day for this sport, and it was not started from a watch workout.",
+  "basis": "race",
+  "tag": "Race",
+  "total": 100,
+  "band": "as_planned",
+  "band_label": "Well executed",
+  "parts": [
+   {
+    "key": "target",
+    "label": "Target",
+    "weight": 60,
+    "measure": "finish time vs target: on it full, 15 % over nothing",
+    "planned_text": "under 1:50:00",
+    "done_text": "1:49:32",
+    "detail": {
+     "target_s": 6600,
+     "took_s": 6572
+    },
+    "score": 1.0,
+    "points": 60.0,
+    "dropped": null
+   },
+   {
+    "key": "fade",
+    "label": "Pacing",
+    "weight": 25,
+    "measure": "second half against the first; only a fade costs",
+    "planned_text": null,
+    "done_text": null,
+    "detail": {},
+    "score": null,
+    "points": null,
+    "dropped": "no speed recorded for ten minutes or more"
+   }
+  ],
+  "coverage": 1.0,
+  "out_of": 60,
+  "earned": 60.0,
+  "excluded": null,
+  "against": "your target for Riverside Half",
+  "summary": "Riverside Half, against your target of 1:50:00. The target was met. Pacing couldn't be judged: no speed recorded for ten minutes or more.",
   "headline": null,
-  "foot": "",
+  "foot": "Score = 60.0 ÷ 60 points that could be scored. Pacing dropped out, each with its reason.",
   "capped": null,
   "provisional": false,
   "flags": []
@@ -197,7 +229,7 @@
   },
   "score": {
    "source": "computed",
-   "definition": "How the session went against what was planned for it that day, 0–100. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of the session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most."
+   "definition": "How the session went against what was planned for it that day, 0–100; with no plan to compare with, how it went on its own terms, and the card says so. Execution, not fitness: heat, decoupling and efficiency stay flags. Each part scores 0–1 and earns its weight; a part that cannot be scored drops out and the others rescale. Under 60 % of a planned session scored, no total. 85+ As planned · 70–84 Mostly · 50–69 Partly · under 50 Off plan · under 60 % scored: Unclear. A gym session with a planned exercise not started scores 84 at most. Without a plan, and for a race, the same steps read Well executed · Mostly · Partly · Poorly executed."
   },
   "score_sets": {
    "source": "computed",
@@ -217,7 +249,7 @@
   },
   "score_intent": {
    "source": "computed",
-   "definition": "Easy and tempo rides: the share of time in the intent's band (power against your FTP, else the activity's own HR zones); 85 % scores full. On an easy ride, time under the band counts half. Interval rides: IF inside the intent's band."
+   "definition": "Easy and tempo rides: the share of time in the intent's band (power against your FTP, else the activity's own HR zones); 85 % scores full. On an easy ride, time under the band counts half. Interval rides: IF inside the intent's band. A watch workout: its own targets, heart rate over the target step, or each targeted step's average pace or power (10 % outside its range scores nothing)."
   },
   "score_intervals": {
    "source": "computed",
@@ -258,6 +290,30 @@
   "score_circuit_pacing": {
    "source": "computed",
    "definition": "The spread of the run legs' times: 5 % or under full, 20 % nothing."
+  },
+  "score_day_fit": {
+   "source": "computed",
+   "definition": "Whether the effort suited the day: your recovery score that morning, and any race window. Easy suits any day; moderate is full from a recovery of 34, hard from 67. Too hard costs points, too easy never does. Hard = 15 minutes or 20 % of the time in heart-rate zone 4 and up, IF 0.85 or more, or 20 working sets."
+  },
+  "score_fade": {
+   "source": "computed",
+   "definition": "Whether it held to the end: the second half against the first. A run's pace within 3 % scores full, 15 % slower nothing; a ride's normalized power within 5 % full, 25 % lower nothing. Finishing faster costs nothing."
+  },
+  "score_held": {
+   "source": "computed",
+   "definition": "Reps (or seconds) kept across the sets of an exercise at the same load: each later set ÷ the first, capped at 1."
+  },
+  "score_rest_even": {
+   "source": "computed",
+   "definition": "Share of rests within 0.75–1.5 × your own usual rest for that exercise in that session."
+  },
+  "score_open_swim_pacing": {
+   "source": "computed",
+   "definition": "Repeated swims of the same distance: the spread of their pace, 3 % or under full, 10 % nothing. In open water: the second half against the first."
+  },
+  "score_target": {
+   "source": "computed",
+   "definition": "Finish time against your target: on it or under scores full, 15 % over nothing."
   }
  }
 }
